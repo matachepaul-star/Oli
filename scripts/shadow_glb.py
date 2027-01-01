@@ -34,6 +34,11 @@ MATS = {
     "shot": ("#7DF3FF", 0.0, 0.4, "#7DF3FF", 2.0, {}),
     "wing": ("#C9A6FF", 0.0, 0.3, None, 0, {"alpha": 0.55, "double": True}),
     "silk": ("#FFFFFF", 0.0, 0.5, None, 0, {"grad": ("#C2B2EE", "#6E5CA6", "#3A2E66")}),   # lighter than the enemies: a friend is inside
+    "coat": ("#FBF4FF", 0.0, 0.5, None, 0, {}),   # the trapped foal
+    "muzzle": ("#FFD6EC", 0.0, 0.5, None, 0, {}),
+    "hoof": ("#E8B45A", 0.3, 0.35, None, 0, {}),
+    "horn": ("#FFE08A", 0.1, 0.3, "#FFC84A", 0.8, {}),
+    "maneP": ("#FF7FC4", 0.0, 0.45, None, 0, {}), "maneA": ("#5FE0D8", 0.0, 0.45, None, 0, {}), "maneL": ("#B58CFF", 0.0, 0.45, None, 0, {}),
 }
 
 
@@ -193,9 +198,29 @@ def cocoon():
             else:
                 for k, (y, ry) in enumerate(((-0.55, 0.32), (0.05, 0.42), (0.62, 0.36))):
                     p("silk", cloud((sx * 0.28, y, sz * 0.27), (0.3, ry, 0.3), puffs=4, seed=61 + k + 7 * sx, scale=0.5, nu=16, nv=10))
+        elif n["name"] in ("bot", "head", "armL", "armR", "legL", "legR"): continue   # the robot becomes a foal, below
         else:
             r.nodes[n["name"]]["copy"] = n["prims"]; r.extra = src["materials"]
+    foal(r)
     return r
+
+
+def foal(r):
+    """A unicorn foal sitting up inside the cloud, built on the robot's joints so it waves and hops out the same way."""
+    b = r.part("bot"); b("coat", ellipsoid((0, -0.17, 0.0), (0.16, 0.19, 0.14), nu=18, nv=12)); b("muzzle", ellipsoid((0, -0.2, 0.09), (0.1, 0.12, 0.06), nu=14, nv=10))
+    for k, (m, y) in enumerate((("maneP", -0.27), ("maneA", -0.31), ("maneL", -0.35))): b(m, ellipsoid((0.02 * (k - 1), y, -0.16 - k * 0.03), (0.05, 0.05, 0.07), nu=10, nv=8))
+    h = r.part("head")
+    h("coat", ellipsoid((0, 0.2, 0.02), (0.19, 0.18, 0.18), nu=20, nv=14)); h("muzzle", ellipsoid((0, 0.12, 0.16), (0.11, 0.08, 0.09), nu=14, nv=10))
+    for sx in (1, -1):
+        h("ink", ellipsoid((sx * 0.085, 0.23, 0.165), (0.042, 0.056, 0.025), nu=12, nv=8)); h("soft", ellipsoid((sx * 0.075, 0.25, 0.185), (0.013, 0.016, 0.008), nu=8, nv=6))
+        h("coat", tube([(sx * 0.1, 0.32, -0.02), (sx * 0.12, 0.4, -0.03), (sx * 0.13, 0.45, -0.04)], [0.045, 0.03, 0.004], n=8)); h("maneP", ellipsoid((sx * 0.06, 0.09, 0.225), (0.012, 0.01, 0.006), nu=6, nv=4))
+    h("horn", tube([(0, 0.34, 0.08), (0, 0.44, 0.11), (0, 0.55, 0.13)], [0.035, 0.022, 0.004], n=10))
+    for k, (m, y, z) in enumerate((("maneP", 0.36, -0.05), ("maneA", 0.29, -0.15), ("maneL", 0.17, -0.17), ("maneP", 0.06, -0.14))): h(m, ellipsoid((0, y, z), (0.06, 0.07, 0.07), nu=10, nv=8))
+    h("maneA", ellipsoid((0.03, 0.37, 0.08), (0.05, 0.035, 0.05), nu=10, nv=6))
+    for nm, sx in (("armL", 1), ("armR", -1)):
+        a = r.part(nm); a("coat", tube([(sx * 0.14, -0.1, 0.03), (sx * 0.18, -0.24, 0.07), (sx * 0.2, -0.34, 0.08)], [0.05, 0.045, 0.042], n=10)); a("hoof", ellipsoid((sx * 0.2, -0.37, 0.085), (0.045, 0.035, 0.05), nu=10, nv=6))
+    for nm, sx in (("legL", 1), ("legR", -1)):
+        g = r.part(nm); g("coat", ellipsoid((sx * 0.1, -0.3, 0.02), (0.07, 0.08, 0.1), nu=12, nv=8)); g("coat", tube([(sx * 0.11, -0.33, 0.05), (sx * 0.13, -0.42, 0.12)], [0.05, 0.043], n=10)); g("hoof", ellipsoid((sx * 0.13, -0.46, 0.14), (0.045, 0.035, 0.05), nu=10, nv=6))
 
 
 # ---------------------------------------------------------------- reading and writing GLB

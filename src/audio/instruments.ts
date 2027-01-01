@@ -8,13 +8,13 @@ export function kick(r: Rig, o: Out, t: number, gain = 1): void {
 
 export function snare(r: Rig, o: Out, t: number, gain = 1): void {
   tone(r, o, { t, type: 'triangle', freq: 220, to: 160, dur: 0.11, gain: 0.36 * gain });
-  noise(r, o, { t, dur: 0.17, gain: 0.34 * gain, filter: { type: 'bandpass', freq: 2300, q: 0.7 } });
+  noise(r, o, { t, dur: 0.17, gain: 0.26 * gain, filter: { type: 'bandpass', freq: 2300, q: 0.7 } });
 }
 
 export function clap(r: Rig, o: Out, t: number, gain = 1): void {
   for (let i = 0; i < 3; i++) {
     noise(r, o, {
-      t: t + i * 0.011, dur: i === 2 ? 0.14 : 0.02, gain: 0.3 * gain, attack: 0.001,
+      t: t + i * 0.011, dur: i === 2 ? 0.14 : 0.02, gain: 0.22 * gain, attack: 0.001,
       filter: { type: 'bandpass', freq: 1500, q: 1.1 },
     });
   }
@@ -22,7 +22,7 @@ export function clap(r: Rig, o: Out, t: number, gain = 1): void {
 
 export function hat(r: Rig, o: Out, t: number, gain = 1, open = false): void {
   noise(r, o, {
-    t, dur: open ? 0.19 : 0.045, gain: 0.17 * gain, attack: 0.002,
+    t, dur: open ? 0.19 : 0.045, gain: 0.13 * gain, attack: 0.002,
     filter: { type: 'highpass', freq: open ? 6500 : 8000 },
   });
 }
@@ -64,32 +64,33 @@ export function pad(r: Rig, o: Out, t: number, notes: readonly number[], dur: nu
 }
 
 export function pluck(r: Rig, o: Out, t: number, midi: number, gain = 1): void {
-  tone(r, o, {
-    t, type: 'square', freq: hz(midi), dur: 0.2, gain: 0.065 * gain,
-    filter: { type: 'lowpass', freq: 4500, to: 700, time: 0.12, q: 2 },
-  });
-  tone(r, o, { t, type: 'triangle', freq: hz(midi), dur: 0.26, gain: 0.08 * gain });
+  tone(r, o, { t, type: 'triangle', freq: hz(midi), dur: 0.26, gain: 0.1 * gain });
+  tone(r, o, { t, freq: hz(midi) * 2.76, dur: 0.12, gain: 0.02 * gain, attack: 0.002 });
 }
 
-/** The hook voice: two detuned saws ("brass") over a thin square ("chip"). */
+/** A little magic bell: a clear note with the inharmonic shimmer of a bell above it, fading on its own. */
+export function bell(r: Rig, o: Out, t: number, midi: number, dur: number, gain = 1): void {
+  const f = hz(midi), ring = Math.max(0.5, Math.min(2.2, dur * 2.2));
+  tone(r, o, { t, freq: f, dur: ring, gain: 0.13 * gain, attack: 0.003 });
+  tone(r, o, { t, freq: f * 2, dur: ring * 0.6, gain: 0.045 * gain, attack: 0.002 });
+  tone(r, o, { t, freq: f * 2.76, dur: ring * 0.35, gain: 0.03 * gain, attack: 0.002 });
+  tone(r, o, { t, freq: f * 5.4, dur: ring * 0.15, gain: 0.012 * gain, attack: 0.001 });
+}
+
+/** The hook voice: a soft flute-like triangle with a bell on every note, so the tune sparkles instead of buzzing. */
 export function lead(r: Rig, o: Out, t: number, midi: number, dur: number, gain = 1): void {
   const f = hz(midi);
-  const vib = dur > 0.3 ? { rate: 5.5, depth: 14, delay: 0.18 } : undefined;
-  for (const detune of [-7, 7]) {
-    tone(r, o, {
-      t, type: 'sawtooth', freq: f, detune, vib, dur: dur + 0.07, gain: 0.082 * gain,
-      attack: 0.014, hold: dur * 0.7,
-      filter: { type: 'lowpass', freq: 1100, to: 4200, time: 0.05, q: 1.2 },
-    });
-  }
-  tone(r, o, { t, type: 'square', freq: f, vib, dur: dur + 0.04, gain: 0.038 * gain, hold: dur * 0.6 });
+  const vib = dur > 0.3 ? { rate: 5, depth: 10, delay: 0.2 } : undefined;
+  tone(r, o, { t, type: 'triangle', freq: f, vib, dur: dur + 0.08, gain: 0.1 * gain, attack: 0.02, hold: dur * 0.65 });
+  tone(r, o, { t, freq: f * 2, vib, dur: dur + 0.05, gain: 0.025 * gain, attack: 0.03, hold: dur * 0.5 });
+  bell(r, o, t, midi + 12, dur, 0.55 * gain);
 }
 
 export function stab(r: Rig, o: Out, t: number, notes: readonly number[], dur: number, gain = 1): void {
   for (const n of notes) {
     tone(r, o, {
-      t, type: 'sawtooth', freq: hz(n), dur, gain: 0.065 * gain, attack: 0.012, hold: dur * 0.4,
-      filter: { type: 'lowpass', freq: 700, to: 3400, time: 0.04, q: 1.5 },
+      t, type: 'triangle', freq: hz(n), dur, gain: 0.085 * gain, attack: 0.012, hold: dur * 0.4,
+      filter: { type: 'lowpass', freq: 900, to: 2200, time: 0.04, q: 0.8 },
     });
   }
 }
@@ -292,11 +293,9 @@ export function sledge(r: Rig, o: Out, t: number, gain = 1): void {
   tone(r, o, { t, freq: 587, dur: 0.1, gain: 0.05 * gain, attack: 0.002 });
 }
 
-/** A tuned anvil, some way off: the note first, the metal only as a blush on top. */
+/** A crystal struck in the cave: a bell that rings a little longer. */
 export function anvil(r: Rig, o: Out, t: number, midi: number, gain = 1): void {
-  const f = hz(midi);
-  tone(r, o, { t, type: 'triangle', freq: f, dur: 0.5, gain: 0.13 * gain, attack: 0.003 });
-  tone(r, o, { t, freq: f * 2.76, dur: 0.2, gain: 0.045 * gain, attack: 0.002 });
+  bell(r, o, t, midi, 0.5, gain);
 }
 
 /** Steam let out between two steps. */
@@ -308,8 +307,8 @@ export function steam(r: Rig, o: Out, t: number, gain = 1): void {
 export function girder(r: Rig, o: Out, t: number, midi: number, dur: number, gain = 1): void {
   tone(r, o, { t, freq: hz(midi), dur, gain: 0.27 * gain, attack: 0.006, hold: dur * 0.55 });
   tone(r, o, {
-    t, type: 'sawtooth', freq: hz(midi + 12), dur: dur + 0.03, gain: 0.15 * gain, attack: 0.012, hold: dur * 0.45,
-    filter: { type: 'lowpass', freq: 330, to: 1500, time: 0.07, q: 1.6 },
+    t, type: 'triangle', freq: hz(midi + 12), dur: dur + 0.03, gain: 0.15 * gain, attack: 0.012, hold: dur * 0.45,
+    filter: { type: 'lowpass', freq: 330, to: 1200, time: 0.07, q: 0.8 },
   });
 }
 
@@ -339,8 +338,8 @@ export function gang(r: Rig, o: Out, t: number, notes: readonly number[], dur: n
 
 /** A row of warm metal bars under felt mallets. */
 export function ingots(r: Rig, o: Out, t: number, midi: number, gain = 1): void {
-  tone(r, o, { t, freq: hz(midi), dur: 0.42, gain: 0.14 * gain, attack: 0.004 });
-  tone(r, o, { t, type: 'triangle', freq: hz(midi + 24), dur: 0.08, gain: 0.025 * gain, attack: 0.002 });
+  tone(r, o, { t, freq: hz(midi), dur: 0.42, gain: 0.12 * gain, attack: 0.004 });
+  tone(r, o, { t, freq: hz(midi) * 2.76, dur: 0.16, gain: 0.03 * gain, attack: 0.002 });
 }
 
 /** The melody of the Foundry: a cornet, round and warm, a second one an octave below holding it up. */

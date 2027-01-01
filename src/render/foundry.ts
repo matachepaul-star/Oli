@@ -33,11 +33,11 @@ function makeLake(sky: Record<string, THREE.IUniform>): THREE.Mesh {
         float edge=c.x+(fine-.6)*.10, width=mix(.03,.13,open);
         float hot=1.-smoothstep(width*.25,width,edge), halo=exp(-max(edge,0.)*mix(13.,6.,open));
         float flow=texture2D(noise,q*.35+vec2(time*.012,-time*.02)).g;
-        vec3 crust=mix(vec3(.030,.014,.022),vec3(.125,.058,.066),smoothstep(.35,.9,n))*(.72+.6*c.y); crust+=vec3(.10,.05,.06)*smoothstep(.70,.95,fine)*.7;
-        vec3 melt=mix(vec3(1.05,.17,.02),vec3(1.7,.72,.13),smoothstep(.42,.86,flow)); melt=mix(melt,vec3(1.7,1.0,.34),smoothstep(.74,.95,flow)*open);
+        vec3 crust=mix(vec3(.020,.016,.040),vec3(.080,.062,.140),smoothstep(.35,.9,n))*(.72+.6*c.y); crust+=vec3(.06,.05,.10)*smoothstep(.70,.95,fine)*.7;
+        vec3 melt=mix(vec3(.72,.22,1.05),vec3(.50,1.15,1.35),smoothstep(.42,.86,flow)); melt=mix(melt,vec3(1.55,.8,1.45),smoothstep(.74,.95,flow)*open); // the lake of the Crystal Cave: magic, not metal
         float throb=.86+.14*sin(time*1.1+c.y*20.);
-        vec3 col=mix(crust,melt*throb,hot)+vec3(.85,.16,.03)*halo*.36*throb*(1.-hot);
-        float far=smoothstep(45.,170.,d); col=mix(col,mix(vec3(.16,.055,.045),vec3(.80,.24,.06),.22+.5*open),far*.75);  // cracks melt together in the distance
+        vec3 col=mix(crust,melt*throb,hot)+vec3(.55,.2,.85)*halo*.36*throb*(1.-hot);
+        float far=smoothstep(45.,170.,d); col=mix(col,mix(vec3(.08,.05,.16),vec3(.45,.28,.85),.22+.5*open),far*.75);  // cracks melt together in the distance
         float az=pow(max(dot(v/d,vec2(.1676,-.9859)),0.),9.); vec3 hz=mix(uHaze,uGlow.rgb,az*uGlow.w);
         gl_FragColor=vec4(mix(col,hz,smoothstep(50.,fogFar,d)*.92),1.); }` }));
   m.frustumCulled = false; m.renderOrder = 48; return m;
@@ -59,12 +59,12 @@ class Air {
         vec3 w=vec3(a.x+t*t*(5.+3.*seed)+sin(time*.5+n*2.+seed*9.)*.5*t,a.y+t*(9.+4.*seed),a.z+scroll+sin(n*7.+seed*5.)*t); ${place}
         float r=n*1.7+seed*6.+time*.12; vec2 p=mat2(cos(r),sin(r),-sin(r),cos(r))*position.xy; mv.xy+=p*s; vU=uv; vI=vec4(seed+k,t,smoothstep(0.,.10,t)*pow(1.-t,1.4),position.y+p.y); gl_Position=projectionMatrix*mv; }`,
       `varying vec2 vU; varying vec4 vI; varying float vD; uniform sampler2D noise; ${HAZE} void main(){ vec2 p=vU*2.-1.; float n=texture2D(noise,vU*.33+vI.x*3.7).g, r=1.-smoothstep(.12,1.,length(p)+(.60-n)*1.25); float al=r*vI.z*.62*lava*smoothstep(4.,14.,vD); if(al<.005) discard;
-        vec3 c=mix(vec3(.16,.10,.14),vec3(.42,.28,.30),clamp(n*1.1+vU.y*.35-.25,0.,1.)); c=mix(c,vec3(1.05,.36,.10),(1.-smoothstep(0.,.22,vI.y))*.75); c=mix(c,uHaze,smoothstep(30.,fogFar,vD)*.85); gl_FragColor=vec4(c,al); }`, false);
+        vec3 c=mix(vec3(.16,.10,.14),vec3(.42,.28,.30),clamp(n*1.1+vU.y*.35-.25,0.,1.)); c=mix(c,vec3(.70,.42,1.05),(1.-smoothstep(0.,.22,vI.y))*.75); c=mix(c,uHaze,smoothstep(30.,fogFar,vD)*.85); gl_FragColor=vec4(c,al); }`, false);
     this.add('halo', 26, 1, `${quad} uniform vec2 uBend; void main(){ vec3 w=vec3(a.x,a.y,a.z+scroll); ${place} mv.xy+=position.xy*a.w; mv.z+=1.2; vU=uv; vI=vec4(h(a.z),0.,0.,0.); gl_Position=projectionMatrix*mv; }`,
-      `varying vec2 vU; varying vec4 vI; varying float vD; uniform float time,lava; void main(){ float r=length(vU*2.-1.), g=pow(max(0.,1.-r),2.2); gl_FragColor=vec4(vec3(1.,.38,.10)*g*.36*lava*(.88+.12*sin(time*3.1+vI.x*40.))*smoothstep(150.,40.,vD)*smoothstep(3.,10.,vD),1.); }`, true);
+      `varying vec2 vU; varying vec4 vI; varying float vD; uniform float time,lava; void main(){ float r=length(vU*2.-1.), g=pow(max(0.,1.-r),2.2); gl_FragColor=vec4(vec3(.78,.46,1.)*g*.36*lava*(.88+.12*sin(time*3.1+vI.x*40.))*smoothstep(150.,40.,vD)*smoothstep(3.,10.,vD),1.); }`, true);
     this.add('sparks', 14, SPARKS, `${quad} uniform vec2 uBend; void main(){ float s1=h(n*1.3+a.x), s2=h(n*2.7+a.z), t=fract(time*(.55+.35*s1)+s2), an=s2*6.283, v=1.2+2.6*s1;
         vec3 w=vec3(a.x+cos(an)*v*t*a.w,a.y+(2.2+3.2*s1)*t*a.w-7.5*t*t*a.w,a.z+scroll+sin(an)*v*t*a.w); ${place} mv.xy+=position.xy*(.13+.11*s1)*(1.-t*.6)*vec2(.7,1.5); vU=uv; vI=vec4(t); gl_Position=projectionMatrix*mv; }`,
-      `varying vec2 vU; varying vec4 vI; varying float vD; uniform float lava; void main(){ float r=length(vU*2.-1.); gl_FragColor=vec4(mix(vec3(2.4,1.5,.55),vec3(1.6,.35,.05),vI.x)*smoothstep(1.,.2,r)*(1.-vI.x)*smoothstep(90.,50.,vD)*lava,1.); }`, true);
+      `varying vec2 vU; varying vec4 vI; varying float vD; uniform float lava; void main(){ float r=length(vU*2.-1.); gl_FragColor=vec4(mix(vec3(1.9,1.7,2.4),vec3(.95,.4,1.7),vI.x)*smoothstep(1.,.2,r)*(1.-vI.x)*smoothstep(90.,50.,vD)*lava,1.); }`, true);
   }
   private add(kind: Source['kind'], max: number, per: number, vertexShader: string, fragmentShader: string, glow: boolean) {
     const g = new THREE.InstancedBufferGeometry(), b = new THREE.PlaneGeometry(1, 1); g.index = b.index; g.attributes.position = b.attributes.position; g.attributes.uv = b.attributes.uv;
@@ -97,7 +97,7 @@ export class Forge {
       vertexShader: 'attribute vec3 color; varying vec3 vC,vN; varying float vY; void main(){ vC=color; vN=normalize(mat3(modelMatrix)*normal); vec4 w=modelMatrix*vec4(position,1.); vY=w.y; gl_Position=projectionMatrix*viewMatrix*w; }',
       fragmentShader: `varying vec3 vC,vN; varying float vY; uniform float hot,time,lava; uniform vec3 uHaze,horizon; void main(){ vec3 n=normalize(vN);
         vec3 c=vC*(vec3(.20,.13,.20)+vec3(.50,.20,.10)*smoothstep(.2,-1.,n.y+vY*.04)+vec3(.55,.30,.16)*pow(1.-abs(n.z),3.)); c=mix(c,mix(uHaze,horizon,.35),.40+.45*smoothstep(12.,-6.,vY));
-        gl_FragColor=vec4(mix(c,vec3(1.55,.62,.16)*(.92+.08*sin(time*1.7)),hot),smoothstep(.3,1.,lava)); }` });
+        gl_FragColor=vec4(mix(c,vec3(1.15,.62,1.55)*(.92+.08*sin(time*1.7)),hot),smoothstep(.3,1.,lava)); }` });
   }
   /** The great forge everything here feeds: it stays as far ahead as the sky does. */
   dress(forge: THREE.Object3D | undefined) {
