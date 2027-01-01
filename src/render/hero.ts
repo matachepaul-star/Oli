@@ -59,7 +59,7 @@ export class Hero {
     this.arc = new THREE.Mesh(new THREE.RingGeometry(0.75, 1.55, 32, 1, -0.7, 2.1), new THREE.MeshBasicMaterial({ color: new THREE.Color('#ffa8e4').multiplyScalar(2), transparent: true, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, depthWrite: false }));
     this.arc.rotation.x = -Math.PI / 2 + 0.25; this.root.add(this.arc);
     // the flowing tail and mane: two verlet ribbons in her rainbow
-    this.tail = new Ribbon(scene, 11, 0.115, 0.07, 0.26, 5.5);
+    this.tail = new Ribbon(scene, 9, 0.105, 0.045, 0.13, 5.5); // slim enough that her hind legs stay visible from behind
     this.mane = new Ribbon(scene, 8, 0.1, 0.1, 0.17, 2.5);
     this.trail = new Trail(scene);
     // fixed poses, set once
