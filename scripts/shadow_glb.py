@@ -201,12 +201,13 @@ def cocoon():
 # ---------------------------------------------------------------- reading and writing GLB
 def read(path):
     d = open(path, "rb").read(); jl = struct.unpack("<I", d[12:16])[0]; j = json.loads(d[20:20 + jl]); b = d[28 + jl:]
-    size = {"SCALAR": 1, "VEC2": 2, "VEC3": 3, "VEC4": 4}; dt = {5126: np.float32, 5123: np.uint16, 5125: np.uint32, 5121: np.uint8}
+    size = {"SCALAR": 1, "VEC2": 2, "VEC3": 3, "VEC4": 4}; dt = {5126: np.float32, 5123: np.uint16, 5125: np.uint32, 5121: np.uint8, 5122: np.int16, 5120: np.int8}
 
     def acc(i):
         a = j["accessors"][i]; v = j["bufferViews"][a["bufferView"]]; off = v.get("byteOffset", 0) + a.get("byteOffset", 0); n = a["count"] * size[a["type"]]
-        x = np.frombuffer(b, dt[a["componentType"]], n, off)
-        if a.get("normalized") and a["componentType"] != 5126: x = x.astype(np.float32) / np.iinfo(dt[a["componentType"]]).max
+        t = np.dtype(dt[a["componentType"]]); k = size[a["type"]]; st = v.get("byteStride", k * t.itemsize)
+        x = np.lib.stride_tricks.as_strided(np.frombuffer(b, t, len(b) // t.itemsize - off // t.itemsize, off), (a["count"], k), (st, t.itemsize)).copy().reshape(-1)
+        if a.get("normalized") and a["componentType"] != 5126: x = np.maximum(x.astype(np.float32) / np.iinfo(t).max, -1)
         return x.reshape(a["count"], -1) if size[a["type"]] > 1 else x
     nodes = j["nodes"]; parent = {c: i for i, n in enumerate(nodes) for c in n.get("children", [])}
 

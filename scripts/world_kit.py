@@ -206,6 +206,19 @@ class Piece:
 
 
 # ---------------------------------------------------------------- export
+def simplify(P, N, I, cell):
+    """Fewer triangles by merging vertices that share a grid cell and about the same normal (so sharp edges stay)."""
+    P = np.asarray(P, float); N = np.asarray(N, float); I = np.asarray(I).reshape(-1, 3)
+    key = np.concatenate([np.floor(P / cell).astype(np.int64), np.round(N * 1.6).astype(np.int64)], 1)
+    _, inv = np.unique(key, axis=0, return_inverse=True); inv = inv.reshape(-1); k = int(inv.max()) + 1
+    cnt = np.bincount(inv, minlength=k)[:, None].astype(float)
+    P2 = np.zeros((k, 3)); np.add.at(P2, inv, P); P2 /= cnt
+    N2 = np.zeros((k, 3)); np.add.at(N2, inv, N); N2 /= np.maximum(np.linalg.norm(N2, axis=1, keepdims=True), 1e-9)
+    J = inv[I]; J = J[(J[:, 0] != J[:, 1]) & (J[:, 1] != J[:, 2]) & (J[:, 0] != J[:, 2])]
+    if len(J): _, first = np.unique(np.sort(J, 1), axis=0, return_index=True); J = J[np.sort(first)]
+    used, J2 = np.unique(J.reshape(-1), return_inverse=True)
+    return P2[used], N2[used], J2.reshape(-1, 3)
+
 def _bake_colours(pieces_world, h=None):
     """Occlusion for every primitive of a module together. pieces_world: list of (key, mat, P, N, I)."""
     from bake import occlusion
@@ -225,14 +238,16 @@ def _bake_colours(pieces_world, h=None):
 class GLB:
     def __init__(self):
         self.bin = bytearray(); self.views, self.accs, self.meshes, self.nodes, self.mats, self.midx, self.roots = [], [], [], [], [], {}, []
-        self.extra = {}
+        self.extra = {}; self.simplified = []
 
     def _view(self, data, target):
         while len(self.bin) % 4: self.bin.append(0)
         off = len(self.bin); self.bin.extend(data); self.views.append({"buffer": 0, "byteOffset": off, "byteLength": len(data), "target": target}); return len(self.views) - 1
 
-    def _acc(self, arr, ctype, typ, target, minmax=False):
+    def _acc(self, arr, ctype, typ, target, minmax=False, stride=None, normalized=False):
         a = {"bufferView": self._view(arr.tobytes(), target), "componentType": ctype, "count": int(len(arr)), "type": typ}
+        if stride: self.views[-1]["byteStride"] = stride
+        if normalized: a["normalized"] = True
         if minmax: a["min"] = [float(v) for v in arr.min(0)]; a["max"] = [float(v) for v in arr.max(0)]
         self.accs.append(a); return len(self.accs) - 1
 
@@ -250,12 +265,17 @@ class GLB:
 
     def prim(self, P, N, C, I, mat):
         ii = I.astype(np.uint16 if len(P) < 65536 else np.uint32).reshape(-1)
-        a = {"POSITION": self._acc(P.astype(np.float32), 5126, "VEC3", 34962, True), "NORMAL": self._acc(N.astype(np.float32), 5126, "VEC3", 34962)}
-        if C is not None: a["COLOR_0"] = self._acc(np.asarray(C)[:, :3].astype(np.float32), 5126, "VEC3", 34962)
+        # normals in signed bytes and colours in unsigned bytes (KHR_mesh_quantization), four bytes a vertex each
+        n4 = np.zeros((len(N), 4), np.int8); n4[:, :3] = np.clip(np.round(np.asarray(N) * 127), -127, 127)
+        a = {"POSITION": self._acc(P.astype(np.float32), 5126, "VEC3", 34962, True), "NORMAL": self._acc(n4, 5120, "VEC3", 34962, stride=4, normalized=True)}
+        if C is not None:
+            c4 = np.full((len(C), 4), 255, np.uint8); c4[:, :3] = np.clip(np.round(np.asarray(C)[:, :3] * 255), 0, 255)
+            a["COLOR_0"] = self._acc(c4, 5121, "VEC3", 34962, stride=4, normalized=True)
         return {"attributes": a, "indices": self._acc(ii, 5123 if ii.dtype == np.uint16 else 5125, "SCALAR", 34963), "material": self.material(mat)}
 
-    def add_piece(self, name, piece, bake=True):
-        """A module: root node `name` at the origin; its geometry; its sub-nodes and sockets."""
+    def add_piece(self, name, piece, bake=True, budget=None):
+        """A module: root node `name` at the origin; its geometry; its sub-nodes and sockets.
+        budget: most triangles for the module; above it the geometry is simplified."""
         flat = []   # (key, mat, P(world in module space), N, I)
         for m, parts in piece.geo.items():
             P, N, I = merge(parts); flat.append(((name, m), m, P, N, I))
@@ -263,6 +283,16 @@ class GLB:
             if sp is None: continue
             for m, parts in sp.geo.items():
                 P, N, I = merge(parts); flat.append(((sub, m), m, P, N, I))
+        tris = sum(len(np.asarray(I).reshape(-1, 3)) for *_, I in flat)
+        if budget and flat and tris > budget:
+            allP = np.vstack([P for _, _, P, _, _ in flat]); ext = float((allP.max(0) - allP.min(0)).max())
+            lo, hi = ext / 4000, ext / 25
+            for _ in range(10):
+                cell = math.sqrt(lo * hi); t = sum(len(simplify(P, N, I, cell)[2]) for _, _, P, N, I in flat)
+                if t > budget: lo = cell
+                else: hi = cell
+            flat = [f for f in ((k, m, *simplify(P, N, I, hi)) for k, m, P, N, I in flat) if len(f[4])]
+            self.simplified.append((name, tris, sum(len(f[4]) for f in flat)))
         cols = _bake_colours(flat) if (bake and flat) else {k: None for k, *_ in flat}
         root = {"name": name, "children": []}; ri = len(self.nodes); self.nodes.append(root)
         prims = [self.prim(P, N, cols[k], I, m) for k, m, P, N, I in flat if k[0] == name]
@@ -297,7 +327,8 @@ class GLB:
 
     def write(self, path):
         while len(self.bin) % 4: self.bin.append(0)
-        gl = {"asset": {"version": "2.0", "generator": "oli scripts/world_glb.py"}, "extensionsUsed": ["KHR_materials_emissive_strength"], "scene": 0,
+        gl = {"asset": {"version": "2.0", "generator": "oli scripts/world_glb.py"}, "extensionsUsed": ["KHR_materials_emissive_strength", "KHR_mesh_quantization"],
+              "extensionsRequired": ["KHR_mesh_quantization"], "scene": 0,
               "scenes": [{"name": "Scene", "nodes": self.roots}], "nodes": self.nodes, "materials": self.mats, "meshes": self.meshes, "accessors": self.accs,
               "bufferViews": self.views, "buffers": [{"byteLength": len(self.bin)}]}
         js = json.dumps(gl, separators=(",", ":")).encode()
@@ -327,8 +358,9 @@ def read_old(path):
 
     def acc(i):
         a = j["accessors"][i]; v = j["bufferViews"][a["bufferView"]]; off = v.get("byteOffset", 0) + a.get("byteOffset", 0); n = a["count"] * size[a["type"]]
-        x = np.frombuffer(b, dt[a["componentType"]], n, off)
-        if a.get("normalized") and a["componentType"] != 5126: x = np.maximum(x.astype(np.float32) / np.iinfo(dt[a["componentType"]]).max, -1)
+        t = np.dtype(dt[a["componentType"]]); k = size[a["type"]]; st = v.get("byteStride", k * t.itemsize)
+        x = np.lib.stride_tricks.as_strided(np.frombuffer(b, t, (len(b) - off) // t.itemsize, off), (a["count"], k), (st, t.itemsize)).copy().reshape(-1)
+        if a.get("normalized") and a["componentType"] != 5126: x = np.maximum(x.astype(np.float32) / np.iinfo(t).max, -1)
         return x.reshape(a["count"], -1) if size[a["type"]] > 1 else x
     nodes = []
     for n in j["nodes"]:
