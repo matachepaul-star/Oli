@@ -16,7 +16,8 @@ const pal = (...s: string[]) => s.map(C), pick = (a: THREE.Color[]) => a[Math.fl
 interface Recipe { flash: THREE.Color; size: number; ring: THREE.Color; puff: THREE.Color[]; puffs: number; spark: THREE.Color[]; sparks: number; goo: number; plate: THREE.Color[]; plates: number; spikes: number }
 const GOO = pal('#6b1fa8', '#8e2bc9', '#a836d8'), IVORY = pal('#f4e6cf', '#f4e6cf', '#d9962e', '#4a4e6a');
 const KINDS: Record<ImpactKind, Recipe> = {
-  bug:     { flash: C('#ff3dc8'), size: 0.95, ring: C('#ff3dc8'), puff: pal('#8e2bc9', '#5a1c92'), puffs: 5, spark: pal('#ff3dc8', '#ff9be6'), sparks: 9, goo: 12, plate: GOO, plates: 0, spikes: 3 },
+  // a shadow cloud bursts into violet smoke and pink-white sparkles, no goo
+  bug:     { flash: C('#ff3dc8'), size: 0.95, ring: C('#ff3dc8'), puff: pal('#8a6cd0', '#4a3a7c'), puffs: 9, spark: pal('#ff9be6', '#fff0fb'), sparks: 14, goo: 0, plate: GOO, plates: 0, spikes: 0 },
   machine: { flash: C('#22e3dc'), size: 1.2, ring: C('#7df3ff'), puff: pal('#8d86a0', '#5c5874'), puffs: 6, spark: pal('#22e3dc', '#a8fff8', '#ffc52e'), sparks: 12, goo: 0, plate: IVORY, plates: 12, spikes: 0 },
   hive:    { flash: C('#ff3dc8'), size: 1.05, ring: C('#ff3dc8'), puff: pal('#6b1fa8', '#45187a'), puffs: 6, spark: pal('#ff3dc8', '#ffa8ea'), sparks: 10, goo: 5, plate: GOO, plates: 0, spikes: 10 },
   shot:    { flash: C('#7df3ff'), size: 1.0, ring: C('#7df3ff'), puff: [], puffs: 0, spark: pal('#7df3ff', '#ffffff', '#22e3dc'), sparks: 14, goo: 0, plate: [], plates: 0, spikes: 0 },

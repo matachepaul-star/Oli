@@ -10,6 +10,7 @@ This is a themed copy of [ROBOLT](https://github.com/VladRM/robolt). The levels,
 - **The Raza** fires from the tip of her horn (`hornTip`) in rainbow colours (`src/render/beam.ts`).
 - **Colours**: every sky gets a pastel pink and lilac grade (`FAIRY` in `src/render/sky.ts`), and the menus are pearl pink (`src/ui/ui.css`).
 - **Texts**: the game is called OLI and the hero Oli (`src/i18n.ts`).
+- **The Swarm** is a band of shadow clouds: the gloomling (beetle), the puffer (spitter), the storm giant (brute), the cloud frog (hopper), the cloud bat (wasp), and the robots trapped in clouds (cocoon). Built by `python3 scripts/shadow_glb.py` on the same joints as the old models, so `src/render/actors.ts` animates them unchanged. The five bosses are still the old ones.
 
 The design brief is in `docs/DESIGN.md`, the art direction in `docs/ART.md`.
 
