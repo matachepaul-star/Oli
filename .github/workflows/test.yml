@@ -1,5 +1,5 @@
-# Tests the game at every push: the simulation tests (the bot wins every level), then the built game played in a
-# headless browser, chapter by chapter, to the end. Pictures of every section go to the branch shots-<chapter>.
+# Tests the game at every push with the simulation tests (the bot wins every level). Started by hand it also plays the
+# built game in a headless browser, chapter by chapter, to the end. Pictures of every section go to the branch shots-<chapter>.
 name: Teste
 
 on:
@@ -9,6 +9,10 @@ on:
 
 permissions:
   contents: write
+
+concurrency:
+  group: tests
+  cancel-in-progress: true
 
 jobs:
   unit:
@@ -21,6 +25,8 @@ jobs:
       - run: npm test
 
   play:
+    # slow (the browser draws 1-3 frames a second without a graphics card): started by hand, from the Actions tab
+    if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     timeout-minutes: 120
     strategy:

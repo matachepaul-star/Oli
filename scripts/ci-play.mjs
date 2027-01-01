@@ -21,9 +21,9 @@ async function open(level) {
 const fps = async (p, ms = 3000) => { const a = await p.evaluate(() => window.__frames); await p.waitForTimeout(ms); return ((await p.evaluate(() => window.__frames)) - a) / (ms / 1000); };
 async function finish(p, level, limit) {
   const t0 = Date.now();
-  await p.waitForFunction(() => window.game.mode === 'results' || window.game.sim.phase === 'won', null, { timeout: limit, polling: 1000 }).catch(() => {});
+  await p.waitForFunction(() => window.game.mode === 'results', null, { timeout: limit, polling: 1000 }).catch(() => {}); // the results come 2.4 s of game time after the win, which is long at 2 frames a second
   const s = await p.evaluate(() => ({ mode: window.game.mode, phase: window.game.sim.phase, hits: window.game.sim.hits, score: window.game.sim.score, beat: Math.round(window.game.sim.beat), world: Math.round(window.game.sim.world) }));
-  await p.waitForTimeout(4000); await p.screenshot({ path: `${out}/${level}-end.png` });
+  await p.waitForTimeout(2000); await p.screenshot({ path: `${out}/${level}-end.png` });
   const screen = await p.evaluate(() => document.querySelector('.td')?.dataset.screen);
   return { ...s, screen, secs: Math.round((Date.now() - t0) / 1000) };
 }
