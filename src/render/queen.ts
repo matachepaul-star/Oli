@@ -44,7 +44,7 @@ export class Queen {
     });
     for (const m of seen) {
       if (m.name === 'hide' || m.name === 'shell') {
-        rim(m, '#C9FFF0', m.name === 'hide' ? 0.62 : 0.5, 2.6); m.color.multiply(WARM);
+        rim(m, '#C9FFF0', m.name === 'hide' ? 0.28 : 0.2, 2.6); m.color.multiply(WARM); /* Noxa's arms and horns are thin: a strong rim would turn them white */
         patch(m, 'cracks', s => {
           Object.assign(s.uniforms, this.u); s.uniforms.uHeart = { value: heart };
           s.vertexShader = 'attribute vec3 aRest; varying vec3 vRest;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvRest = aRest;');
