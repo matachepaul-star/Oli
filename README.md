@@ -2,6 +2,8 @@
 
 Oli is a small white unicorn with a pastel rainbow mane. She gallops through Robot City on a frontier planet, where round turquoise turbines keep the robots alive and a violet beetle swarm is choking them. Oli runs to stop the swarm and its queen: she knocks out bugs with her horn, shields herself in a rainbow bubble and fires the Raza curcubeu, a rainbow beam from her horn that clears a whole lane. Everything lands on the beat. The in-game language is Romanian.
 
+**Play it online: https://matachepaul-star.github.io/Oli/** (published from `main` by `.github/workflows/pages.yml`).
+
 This is a themed copy of [ROBOLT](https://github.com/VladRM/robolt). The levels, enemies and controls are the same; what changed:
 
 - **The hero** is Oli (`public/models/hero.glb`), built by `python3 scripts/unicorn_glb.py` (numpy only, no Blender; add `--preview` for PNGs in `shots/`). Her gallop and moves are in `src/render/hero.ts`, her flowing tail and mane are rainbow ribbons drawn there too.
