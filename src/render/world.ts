@@ -69,7 +69,7 @@ export class World {
       return { i: this.inst(m, 60), arm, pivot, local: m.matrixWorld.clone() };
     });
     // Materials only later levels use must sit in the scene from the start, instanced, or they would compile on the switch.
-    for (const [prop, mat] of [['silk_arch', 'silk'], ['quay', 'cargo'], ['quay', 'ivory'], ['road_slab_p', 'roadLight'], ['ladle', 'molten'], ['light_well', 'nectar'], ['comb_wall', 'plum']]) { const o = assets.props.get(prop); if (o) for (const m of meshesOf(o)) if ((m.material as THREE.Material).name === mat) this.inst(m, 1).count = 0; }
+    { const seen = new Set<string>(); for (const o of assets.props.values()) for (const m of meshesOf(o)) { const k = (m.material as THREE.Material).name + (m.geometry.attributes.color ? '' : '-'); if (!seen.has(k)) { seen.add(k); this.inst(m, 1).count = 0; } } }
     this.finish = assets.props.get('finish_gate') ?? new THREE.Group(); this.finish.visible = false; this.track.add(this.finish);
   }
   /** Lays out the scenery of a level in place of the previous one. The same level again only resets it. */

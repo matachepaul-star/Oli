@@ -33,7 +33,7 @@ function tune(m: THREE.MeshStandardMaterial) {
   const glow: Record<string, number> = { glowT: 0.4, glowA: 0.9, bioGlow: 0.42, orb: 0.9, hazard: 1.0 };
   if (glow[m.name] && m.emissive.getHex() !== 0) { m.emissiveIntensity = glow[m.name]; if (CALM[m.name]) { m.emissive.lerp(CALM[m.name], 0.7); m.color.lerp(CALM[m.name], 0.7); } }
   if (m.name === 'bio' || m.name === 'bioDark') m.color.multiply(PLUM);
-  if (m.name === 'road' || m.name === 'roadLight') roadPlate(m);
+  if (/^road/.test(m.name)) roadPlate(m); // every road of the island: roadCity, roadForest, roadCloud, roadCave, roadShadow
   if (m.name === 'silk') { m.color.multiply(SILK); m.roughness = 0.55; m.emissive.set('#9a90a6'); m.emissiveIntensity = 0.13; rim(m, '#e2d8e8', 0.22, 2.2); }
   if (m.name === 'ivory') m.color.setRGB(1.16, 1.02, 0.84); // the harbour's shell: a little over white, because the low sun leaves its near side in shade
   if (m.name === 'molten') molten(m);
