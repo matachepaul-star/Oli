@@ -12,6 +12,8 @@ the hopper's and the wasp's `hide` takes its colour from the vertices; the cocoo
 import importlib.util, json, math, os, struct, sys
 import numpy as np
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+
 HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.dirname(HERE); MODELS = os.path.join(ROOT, "public", "models")
 _spec = importlib.util.spec_from_file_location("unicorn_glb", os.path.join(HERE, "unicorn_glb.py")); U = importlib.util.module_from_spec(_spec); _spec.loader.exec_module(U)
 ellipsoid, tube, merge, rot_to, lin = U.ellipsoid, U.tube, U.merge, U.rot_to, U.lin
@@ -19,10 +21,11 @@ ellipsoid, tube, merge, rot_to, lin = U.ellipsoid, U.tube, U.merge, U.rot_to, U.
 CLOUD, DARK, STORM = "#7656C0", "#45317A", "#523E8E"
 # name: colour, metallic, roughness, emissive colour, emissive strength, extra
 MATS = {
-    "cloud": (CLOUD, 0.0, 0.55, None, 0, {}),
-    "cloudDark": (DARK, 0.0, 0.6, None, 0, {}),
-    "storm": (STORM, 0.05, 0.5, None, 0, {}),
-    "hide": ("#FFFFFF", 0.0, 0.55, None, 0, {"tint": CLOUD}),      # colour lives in the vertices
+    # clouds: white materials, the colour lives in the vertices: lavender on top, indigo below, near-black in the folds
+    "cloud": ("#FFFFFF", 0.0, 0.3, None, 0, {"grad": ("#B07CF6", "#5A24AA", "#20083E")}),
+    "cloudDark": ("#FFFFFF", 0.0, 0.34, None, 0, {"grad": ("#6E3CC0", "#34147A", "#12062A")}),
+    "storm": ("#FFFFFF", 0.05, 0.28, None, 0, {"grad": ("#9466E4", "#3C1890", "#160636")}),
+    "hide": ("#FFFFFF", 0.0, 0.32, None, 0, {"grad": ("#B07CF6", "#5A24AA", "#20083E")}),
     "eye": ("#FF3DC8", 0.0, 0.15, "#FF3DC8", 1.4, {}),
     "ink": ("#1C1230", 0.0, 0.3, None, 0, {}),
     "soft": ("#F6EEFF", 0.0, 0.35, None, 0, {}),
@@ -30,7 +33,7 @@ MATS = {
     "core": ("#FFD23F", 0.0, 0.4, "#FFD23F", 1.6, {}),
     "shot": ("#7DF3FF", 0.0, 0.4, "#7DF3FF", 2.0, {}),
     "wing": ("#C9A6FF", 0.0, 0.3, None, 0, {"alpha": 0.55, "double": True}),
-    "silk": ("#6A58A0", 0.0, 0.6, None, 0, {}),
+    "silk": ("#FFFFFF", 0.0, 0.5, None, 0, {"grad": ("#C2B2EE", "#6E5CA6", "#3A2E66")}),   # lighter than the enemies: a friend is inside
 }
 
 
@@ -51,7 +54,8 @@ def eyes(part, cx, y, z, dx, r=(0.16, 0.19, 0.07), tilt=0.35, brow=True):
     """Two glowing eyes looking along +Z, a white glint in each, and angry brows (outer ends up)."""
     for s in (-1, 1):
         part("eye", ellipsoid((cx + s * dx, y, z), r, nu=18, nv=12))
-        part("soft", ellipsoid((cx + s * dx + s * r[0] * 0.35, y + r[1] * 0.4, z + r[2] * 0.75), (r[0] * 0.3,) * 3, nu=10, nv=6))
+        part("ink", ellipsoid((cx + s * dx * 0.92, y - r[1] * 0.08, z + r[2] * 0.62), (r[0] * 0.34, r[1] * 0.56, r[2] * 0.45), nu=14, nv=10))
+        part("soft", ellipsoid((cx + s * dx + s * r[0] * 0.3, y + r[1] * 0.38, z + r[2] * 0.85), (r[0] * 0.24,) * 3, nu=10, nv=6))
         if brow:
             a = np.array((cx + s * (dx - r[0] * 1.1), y + r[1] * 1.15, z + r[2] * 0.3)); b = np.array((cx + s * (dx + r[0] * 1.2), y + r[1] * 1.15 + tilt * r[0] * 2.2, z + r[2] * 0.1))
             part("ink", tube([a, (a + b) / 2, b], [r[1] * 0.32] * 3, n=10))
@@ -225,10 +229,16 @@ def read(path):
     return {"nodes": out, "materials": {m["name"]: m for m in j["materials"]}}
 
 
-def shade(P, N, tint=None):
-    k = 0.66 + 0.24 * (N[:, 1] * 0.5 + 0.5) + 0.1 * np.clip(P[:, 1] / 2.5, 0, 1)
-    c = np.repeat(np.clip(k, 0, 1)[:, None], 3, 1)
-    return c * np.array(lin(tint)) if tint else c
+def shade(P, N, ao, mat, y0, y1):
+    """Vertex colour (linear). Clouds: a gradient, lighter where they face up and higher on the body, sunk into the fold
+    colour where the baked occlusion says they are hidden. Everything else: just the occlusion, as a soft grey."""
+    k = np.clip(ao, 0, 1) ** 1.25
+    g = MATS.get(mat, (0, 0, 0, 0, 0, {}))[5].get("grad")
+    if not g: return np.repeat((0.5 + 0.5 * k)[:, None], 3, 1)
+    top, bot, occ = (np.array(lin(c)) for c in g)
+    t = np.clip(0.4 * (P[:, 1] - y0) / max(y1 - y0, 1e-3) + 0.6 * (N[:, 1] * 0.5 + 0.5), 0, 1) ** 1.1
+    base = bot[None] + (top - bot)[None] * t[:, None]
+    return occ[None] + (base - occ[None]) * k[:, None]
 
 
 def export(r, path):
@@ -263,6 +273,11 @@ def export(r, path):
         if C is not None: a["COLOR_0"] = acc(C[:, :3].astype(np.float32), 5126, "VEC3", 34962)
         return {"attributes": a, "indices": acc(ii, 5123 if ii.dtype == np.uint16 else 5125, "SCALAR", 34963), "material": material(mat)}
 
+    from bake import occlusion
+    geo = [(name, m, merge(parts)) for name in r.order for m, parts in r.nodes[name]["geo"].items()]
+    copies = [(p["P"] + r.nodes[name]["pivot"], p["I"]) for name in r.order for p in r.nodes[name]["copy"]]
+    allP = np.vstack([P for _, _, (P, _, _) in geo]); y0, y1 = allP[:, 1].min(), allP[:, 1].max()
+    aos = dict(zip([(name, m) for name, m, _ in geo], occlusion([(P, I) for _, _, (P, _, I) in geo] + copies, [(P, N) for _, _, (P, N, _) in geo], h=0.025)))
     index = {n: i for i, n in enumerate(r.order)}
     for name in r.order:
         nd = r.nodes[name]; piv = nd["pivot"]; par = nd["parent"]
@@ -272,8 +287,8 @@ def export(r, path):
         if kids: node["children"] = kids
         prims = [prim(p["P"], p["N"], p["C"], p["I"], p["mat"]) for p in nd["copy"]]
         for m, parts in nd["geo"].items():
-            P, N, I = merge(parts); tint = MATS[m][5].get("tint") if m in MATS else None
-            prims.append(prim(P - piv, N, shade(P, N, tint), I, m))
+            P, N, I = merge(parts)
+            prims.append(prim(P - piv, N, shade(P, N, aos[(name, m)], m, y0, y1), I, m))
         if prims: meshes.append({"name": name, "primitives": prims}); node["mesh"] = len(meshes) - 1
         nodes.append(node)
     while len(bin_) % 4: bin_.append(0)

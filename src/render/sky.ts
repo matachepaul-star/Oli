@@ -155,10 +155,6 @@ export const MOODS: Record<'city' | 'siege' | 'hive' | 'victory' | 'moon' | 'sil
     embers: 0.7, stars: 0.05, shadows: '#7e8492', lights: '#877f74', contrast: 0.2,
   },
 };
-/** Oli's fairy-tale grade: every sky leans toward pastel pink, peach and lilac. The road and what stands on it keep their colours. */
-const FAIRY: [keyof Mood, string, number][] = [['zenith', '#6a4a9a', 0.35], ['mid', '#b27cc4', 0.32], ['low', '#ff9ec4', 0.3], ['horizon', '#ffc2a8', 0.18],
-  ['haze', '#c99ac4', 0.3], ['cloud', '#ffc8e2', 0.35], ['mistLit', '#c8a2da', 0.28], ['mistDark', '#4a3468', 0.2], ['fill', '#d4bcf2', 0.2], ['halo', '#d8b0e0', 0.25]];
-for (const m of Object.values(MOODS)) for (const [k, c, a] of FAIRY) (m as unknown as Record<string, string>)[k] = '#' + new THREE.Color(m[k] as string).lerp(new THREE.Color(c), a).getHexString();
 
 /** Horizontal direction of the sun, shared by sky, fog, mist and (in stage.ts) the light. */
 export const SUN_SKY = new THREE.Vector3(0.17, 0.082, -1).normalize();

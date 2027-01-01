@@ -11,6 +11,8 @@ Colour comes from a few flat materials; COLOR_0 carries a soft baked shade (dark
 import json, math, os, struct, sys
 import numpy as np
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, "public", "models", "hero.glb")
 SCALE = 0.9  # the design below is drawn a little big; this brings the horn tip to about 1.9 m
@@ -23,18 +25,20 @@ def lin(h):
 
 # name: (colour, metallic, roughness, emissive colour or None, emissive strength)
 MATS = {
-    "coat": ("#FFF7FC", 0.0, 0.42, None, 0),        # pearl white, a breath of pink
-    "muzzle": ("#FFE3F0", 0.0, 0.5, None, 0),
+    "coat": ("#FFF7FC", 0.0, 0.3, None, 0),         # pearl white, a breath of pink, glossy like moulded plastic
+    "muzzle": ("#FFEEF6", 0.0, 0.4, None, 0),
     "hoof": ("#F4B844", 0.6, 0.3, None, 0),         # gold
     "hornGlow": ("#FFE9B0", 0.3, 0.25, "#FFD98A", 0.9),
     "eye": ("#2A1A3E", 0.1, 0.12, None, 0),
+    "iris": ("#8A63F0", 0.0, 0.15, "#5A3AB0", 0.25),   # violet, lit a little from inside
+    "ink": ("#120A1E", 0.0, 0.2, None, 0),
     "shine": ("#FFFFFF", 0.0, 0.3, "#FFFFFF", 1.2),
     "blush": ("#FF9EC7", 0.0, 0.6, None, 0),
-    "maneP": ("#FF86C2", 0.0, 0.45, None, 0),       # pink
-    "maneO": ("#FFB27A", 0.0, 0.45, None, 0),       # peach
-    "maneY": ("#FFE27A", 0.0, 0.45, None, 0),       # butter yellow
-    "maneA": ("#72E3D8", 0.0, 0.45, None, 0),       # aqua
-    "maneL": ("#B49BFF", 0.0, 0.45, None, 0),       # lilac
+    "maneP": ("#FF86C2", 0.0, 0.35, None, 0),       # pink
+    "maneO": ("#FFB27A", 0.0, 0.35, None, 0),       # peach
+    "maneY": ("#FFE27A", 0.0, 0.35, None, 0),       # butter yellow
+    "maneA": ("#72E3D8", 0.0, 0.35, None, 0),       # aqua
+    "maneL": ("#B49BFF", 0.0, 0.35, None, 0),       # lilac
 }
 RAINBOW = ["maneP", "maneO", "maneY", "maneA", "maneL"]
 
@@ -154,11 +158,19 @@ def build():
     r.add("neck", "coat", tube([(0, 1.02, -0.36), (0, 1.22, -0.46), (0, 1.42, -0.58)], [0.2, 0.17, 0.15], caps=False))
     r.node("head", "neck", (0, 1.44, -0.6))
     r.add("head", "coat", ellipsoid((0, 1.57, -0.66), (0.25, 0.25, 0.27)))
-    r.add("head", "muzzle", ellipsoid((0, 1.45, -0.87), (0.155, 0.13, 0.18)))
+    r.add("head", "muzzle", ellipsoid((0, 1.46, -0.85), (0.14, 0.118, 0.17)))
     for sx in (-1, 1):
-        r.add("head", "blush", ellipsoid((sx * 0.07, 1.42, -1.035), (0.016, 0.01, 0.01), nu=10, nv=6))  # nostril
-        r.add("head", "eye", ellipsoid((sx * 0.165, 1.6, -0.82), (0.05, 0.072, 0.045), nu=18, nv=12))  # eye
-        r.add("head", "shine", ellipsoid((sx * 0.185, 1.635, -0.848), (0.017, 0.017, 0.012), nu=10, nv=6))
+        r.add("head", "blush", ellipsoid((sx * 0.06, 1.43, -1.01), (0.013, 0.008, 0.008), nu=10, nv=6))  # nostril
+        # eye: a dark almond, a violet iris low in it, a pupil, a big glint and a small one, three lashes
+        ec = np.array((sx * 0.165, 1.6, -0.82)); en = np.array((sx * 0.72, 0.12, -0.69)); en /= np.linalg.norm(en); ER = rot_to(en)
+        r.add("head", "eye", ellipsoid(ec, (0.055, 0.078, 0.046), nu=20, nv=14))
+        r.add("head", "iris", ellipsoid(ec + en * 0.022 + np.array((0, -0.01, 0)), (0.034, 0.05, 0.03), R=ER, nu=18, nv=12))
+        r.add("head", "ink", ellipsoid(ec + en * 0.036 + np.array((0, -0.006, 0)), (0.018, 0.028, 0.02), R=ER, nu=14, nv=10))
+        r.add("head", "shine", ellipsoid(ec + en * 0.045 + np.array((sx * 0.004, 0.028, -0.012)), (0.015, 0.015, 0.01), nu=10, nv=6))
+        r.add("head", "shine", ellipsoid(ec + en * 0.045 + np.array((-sx * 0.006, -0.026, 0.006)), (0.007, 0.007, 0.005), nu=8, nv=6))
+        for k, (dy, dz, out) in enumerate(((0.07, 0.025, 0.05), (0.078, 0.0, 0.055), (0.07, -0.028, 0.05))):
+            a = ec + np.array((sx * 0.02, dy, dz)); b = a + np.array((sx * out, 0.03 + 0.005 * k, dz * 0.4))
+            r.add("head", "ink", tube([a, (a + b) / 2 + np.array((0, 0.012, 0)), b], [0.008, 0.006, 0.002], n=6))
         r.add("head", "blush", ellipsoid((sx * 0.19, 1.5, -0.83), (0.045, 0.028, 0.04), nu=14, nv=8))
         # ears: soft cones leaning out, pink inside
         base = np.array((sx * 0.13, 1.75, -0.6)); d = np.array((sx * 0.35, 1, 0.1))
@@ -171,18 +183,17 @@ def build():
     hp = [hb + hd * (HL * k / 12) for k in range(13)]; hr = [0.075 * (1 - k / 12) ** 0.9 + 0.004 for k in range(13)]
     r.add("horn", "hornGlow", tube(hp, hr, n=22, twist=lambda u, t: 1 + 0.16 * math.sin(2 * t - u * 24)))
     r.node("hornTip", "horn", hb + hd * (HL + 0.02))
-    # forelock and mane: pastel rainbow tufts from between the ears down the crest of the neck
-    r.add("head", "maneP", ellipsoid((0.0, 1.8, -0.7), (0.09, 0.06, 0.08), R=rot_to((0.3, 1, -0.6)), nu=16, nv=10))
-    r.add("head", "maneL", ellipsoid((-0.06, 1.78, -0.74), (0.07, 0.05, 0.07), R=rot_to((-0.5, 1, -0.6)), nu=16, nv=10))
-    crest = [((0, 1.79, -0.52), (0.1, 0.13, 0.1)), ((0, 1.66, -0.44), (0.1, 0.13, 0.1)), ((0, 1.5, -0.36), (0.1, 0.13, 0.095)),
-             ((0, 1.34, -0.28), (0.095, 0.12, 0.09)), ((0, 1.2, -0.2), (0.09, 0.1, 0.085))]
-    for i, (c, rad) in enumerate(crest):
-        owner = "head" if i == 0 else "neck"
-        tilt = rot_to((0, 0.6, 1))
-        r.add(owner, RAINBOW[i], ellipsoid(c, rad, R=tilt, nu=18, nv=12))
-        # a second, offset tuft so the mane falls to both sides
-        r.add(owner, RAINBOW[(i + 2) % 5], ellipsoid((c[0] + 0.07, c[1] - 0.05, c[2] + 0.03), (rad[0] * 0.7, rad[1] * 0.8, rad[2] * 0.7), R=tilt, nu=14, nv=10))
-        r.add(owner, RAINBOW[(i + 4) % 5], ellipsoid((c[0] - 0.07, c[1] - 0.06, c[2] + 0.03), (rad[0] * 0.65, rad[1] * 0.75, rad[2] * 0.65), R=tilt, nu=14, nv=10))
+    # forelock and mane: locks of hair in the five pastel colours, falling to both sides of the neck
+    for k, sx in enumerate((-1, 1)):
+        base = np.array((sx * 0.04, 1.82, -0.63))
+        r.add("head", ["maneP", "maneL"][k], tube([base, base + (sx * 0.05, 0.05, -0.08), base + (sx * 0.1, 0.0, -0.17), base + (sx * 0.12, -0.09, -0.2)], [0.06, 0.05, 0.034, 0.012], n=14))
+    def crest(t):
+        return np.array((0, 1.8 - 0.6 * t + 0.06 * math.sin(t * math.pi), -0.55 + 0.35 * t))
+    r.add("neck", "maneL", tube([crest(t) + (0, -0.03, 0) for t in np.linspace(0.08, 1, 8)], [0.06] * 8, n=12))
+    for i, t in enumerate(np.linspace(0, 1, 11)):
+        c = crest(t); side = 1 if i % 2 else -1; L = 0.34 - 0.12 * t
+        path = [c + (0, 0.03, 0), c + (side * 0.07, 0.02, 0.06), c + (side * 0.15, -0.08 * L / 0.3, 0.11), c + (side * 0.2, -0.22 * L / 0.3, 0.1), c + (side * 0.21, -0.32 * L / 0.3, 0.06)]
+        r.add("head" if t < 0.12 else "neck", RAINBOW[i % 5], tube(path, [0.085 - 0.02 * t, 0.078, 0.06, 0.035, 0.012], n=14))
     r.node("maneAnchor", "head", (0, 1.76, -0.5))
 
     # legs: F = front, B = back (hind); upper leg -> shin -> hoof
@@ -205,11 +216,20 @@ def build():
 
 
 # ---------------------------------------------------------------- export
-def shade(P, N):
-    """Soft baked light: darker underneath and low down, a touch lighter on top. Linear RGB."""
-    up = N[:, 1]; h = np.clip(P[:, 1] / 1.9, 0, 1)
-    k = 0.72 + 0.2 * (up * 0.5 + 0.5) + 0.08 * h
-    return np.repeat(np.clip(k, 0, 1)[:, None], 3, 1)
+# what a hidden corner turns to, per material (sRGB): lilac shade on the white coat, a deeper self-colour elsewhere
+OCC = {"coat": "#B8A2DC", "muzzle": "#D89AC2", "hoof": "#8A5A2A", "hornGlow": "#C89A50", "blush": "#C86A9E"}
+
+
+def shade(P, N, ao, mat):
+    """Vertex colour (linear): the baked occlusion, tinted, and a touch more light on top."""
+    occ = np.array(lin(OCC[mat])) if mat in OCC else np.array(lin(MATS[mat][0])) * 0.45 / np.maximum(np.array(lin(MATS[mat][0])), 1e-3)
+    k = np.clip(ao, 0, 1) ** 1.3; up = np.clip(N[:, 1], -1, 1) * 0.5 + 0.5
+    top = np.ones(3)
+    if mat == "coat":   # pearl white on the back, a breath of lilac-pink on the belly and down the legs
+        t = np.clip(0.55 * up + 0.45 * np.clip((P[:, 1] * SCALE - 0.3) / 1.2, 0, 1), 0, 1)[:, None]
+        top = np.array(lin("#EADAFA"))[None] + (1 - np.array(lin("#EADAFA")))[None] * t
+    c = occ[None, :] + (top - occ[None, :]) * k[:, None]
+    return np.clip(c * (0.9 + 0.1 * up)[:, None], 0, 1)
 
 
 def world_pivot(r, name):
@@ -231,6 +251,9 @@ def export(r, path):
             a["min"] = [float(v) for v in arr.min(0)]; a["max"] = [float(v) for v in arr.max(0)]
         accs.append(a); return len(accs) - 1
 
+    from bake import occlusion
+    whole = [merge(parts) for name in r.order for parts in r.nodes[name]["geo"].values()]
+    aos = iter(occlusion([(P * SCALE, I) for P, N, I in whole], [(P * SCALE, N) for P, N, I in whole]))
     index = {n: i for i, n in enumerate(r.order)}
     for name in r.order:
         nd = r.nodes[name]; piv = nd["pivot"]; par = nd["parent"]
@@ -243,7 +266,7 @@ def export(r, path):
             prims = []
             for m, parts in nd["geo"].items():
                 P, N, I = merge(parts); used.add(m)
-                C = shade(P, N)
+                C = shade(P, N, next(aos), m)
                 Pl = ((P - piv) * SCALE).astype(np.float32); Nl = N.astype(np.float32)
                 ii = I.astype(np.uint16 if len(P) < 65536 else np.uint32).reshape(-1)
                 prims.append({"attributes": {"POSITION": acc(Pl, 5126, "VEC3", 34962, True), "NORMAL": acc(Nl, 5126, "VEC3", 34962),
