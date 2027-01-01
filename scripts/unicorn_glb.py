@@ -34,11 +34,11 @@ MATS = {
     "ink": ("#120A1E", 0.0, 0.2, None, 0),
     "shine": ("#FFFFFF", 0.0, 0.3, "#FFFFFF", 1.2),
     "blush": ("#FF9EC7", 0.0, 0.6, None, 0),
-    "maneP": ("#FF86C2", 0.0, 0.35, None, 0),       # pink
-    "maneO": ("#FFB27A", 0.0, 0.35, None, 0),       # peach
-    "maneY": ("#FFE27A", 0.0, 0.35, None, 0),       # butter yellow
-    "maneA": ("#72E3D8", 0.0, 0.35, None, 0),       # aqua
-    "maneL": ("#B49BFF", 0.0, 0.35, None, 0),       # lilac
+    "maneP": ("#FF74B6", 0.0, 0.35, None, 0),       # pink
+    "maneO": ("#FFA45E", 0.0, 0.35, None, 0),       # peach
+    "maneY": ("#FFD94E", 0.0, 0.35, None, 0),       # butter yellow
+    "maneA": ("#4FD8CB", 0.0, 0.35, None, 0),       # aqua
+    "maneL": ("#A184FF", 0.0, 0.35, None, 0),       # lilac
 }
 RAINBOW = ["maneP", "maneO", "maneY", "maneA", "maneL"]
 
@@ -217,17 +217,18 @@ def build():
 
 # ---------------------------------------------------------------- export
 # what a hidden corner turns to, per material (sRGB): lilac shade on the white coat, a deeper self-colour elsewhere
-OCC = {"coat": "#B8A2DC", "muzzle": "#D89AC2", "hoof": "#8A5A2A", "hornGlow": "#C89A50", "blush": "#C86A9E"}
+OCC = {"coat": "#E2D4F2", "muzzle": "#D89AC2", "hoof": "#8A5A2A", "hornGlow": "#C89A50", "blush": "#C86A9E"}
 
 
 def shade(P, N, ao, mat):
     """Vertex colour (linear): the baked occlusion, tinted, and a touch more light on top."""
     occ = np.array(lin(OCC[mat])) if mat in OCC else np.array(lin(MATS[mat][0])) * 0.45 / np.maximum(np.array(lin(MATS[mat][0])), 1e-3)
     k = np.clip(ao, 0, 1) ** 1.3; up = np.clip(N[:, 1], -1, 1) * 0.5 + 0.5
+    if mat == "coat": k = 0.45 + 0.55 * k   # the white coat only takes a soft shade: strong occlusion made the joints show as lilac balls
     top = np.ones(3)
     if mat == "coat":   # pearl white on the back, a breath of lilac-pink on the belly and down the legs
         t = np.clip(0.55 * up + 0.45 * np.clip((P[:, 1] * SCALE - 0.3) / 1.2, 0, 1), 0, 1)[:, None]
-        top = np.array(lin("#EADAFA"))[None] + (1 - np.array(lin("#EADAFA")))[None] * t
+        top = np.array(lin("#F2E8FC"))[None] + (1 - np.array(lin("#F2E8FC")))[None] * t
     c = occ[None, :] + (top - occ[None, :]) * k[:, None]
     return np.clip(c * (0.9 + 0.1 * up)[:, None], 0, 1)
 
