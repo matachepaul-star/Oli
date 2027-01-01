@@ -9,7 +9,7 @@ import { patch, rim } from './materials.ts';
 
 const smooth = THREE.MathUtils.smoothstep, clamp = THREE.MathUtils.clamp, mix = THREE.MathUtils.lerp;
 const A = new THREE.Vector3(), O = new THREE.Vector3(), M = new THREE.Matrix4(), QA = new THREE.Quaternion(), QB = new THREE.Quaternion(), E = new THREE.Euler(), FLASH = new THREE.Color('#ffc4ee'), CYAN = new THREE.Color('#38c8ff'), HOT = new THREE.Color('#ff2fa8');
-/** Keeps plum from turning blue in the cool light of the storm. */ const WARM = new THREE.Color(1.5, 0.96, 0.66);
+/** Keeps Noxa violet in the cool teal light of her castle (a warmer tint turned her arms beige). */ const WARM = new THREE.Color(1.2, 0.92, 1.08);
 const rot = (o: THREE.Object3D | undefined, x: number, y: number, z: number) => { if (o) o.rotation.set(x, y, z); };
 /** World position and talon direction of one hand; `aim` blends poses one over the other. */
 interface Hand { p: THREE.Vector3; r: THREE.Vector3; open: number }
