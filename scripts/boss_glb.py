@@ -304,8 +304,9 @@ def golem():
 
 
 # ================================================================ 5. Noxa, Queen of Shadows (the Queen)
-NOXA = {"hide": grad("#6A48C6", "#2C1470", "#0E0424", rough=0.35), "shell": grad("#5A2F8E", "#2A1250", "#0C0418", rough=0.4), "gold": solid("#F2CC6E", 0.6, 0.3),
-        "face": solid("#DCC8FF", 0.45), "bioGlow": glow("#FF7AD8", "#FF3FC0", 1.0), "heart": glow("#FF9EE8", "#FF4FD2", 2.0), "eye": glow("#FFE3FA", "#FF7AE6", 1.8), "soft": solid("#FFFFFF", 0.3), "ink": solid("#0E0620", 0.35)}
+# a little violet light of her own, so the teal mist of the castle does not wash her out to grey
+NOXA = {"hide": ("#FFFFFF", 0.0, 0.35, "#5A22C8", 0.45, {"grad": ("#7A52D6", "#2C1470", "#0E0424")}), "shell": ("#FFFFFF", 0.0, 0.4, "#3A1280", 0.4, {"grad": ("#5A2F8E", "#2A1250", "#0C0418")}),
+        "gold": solid("#F2CC6E", 0.6, 0.3), "face": ("#DCC8FF", 0.0, 0.45, "#8A6AE0", 0.25, {}), "bioGlow": glow("#FF7AD8", "#FF3FC0", 1.0), "heart": glow("#FF9EE8", "#FF4FD2", 2.0), "eye": glow("#FFE3FA", "#FF7AE6", 1.8), "soft": solid("#FFFFFF", 0.3), "ink": solid("#0E0620", 0.35)}
 
 
 def noxa():
