@@ -221,8 +221,8 @@ async function boot() {
   menu();
   // Warm every shader before the first frame the player sees, including things that only appear later.
   stage.camera.position.set(0, 4, 7); stage.camera.lookAt(0, 1, -8); await stage.warm();
-  if (DEV) {
-    const w = window as any; w.game = { sim, stage, start, tick, menu, setBot: (s = 1) => { bot = new Bot(sim, s); }, hold: () => { held = true; }, get mode() { return mode; } };
+  if (DEV || params.has('test')) { // ?test turns the helpers on in the published game too: ?test&level=…&bot=1 plays a level by itself
+    const w = window as any; w.game = { sim, stage, start, tick, menu, levels: LEVEL_IDS, setBot: (s = 1) => { bot = new Bot(sim, s); }, hold: () => { held = true; }, get mode() { return mode; } };
     const want = params.get('level') as LevelId | null; if (want && LEVEL_IDS.includes(want)) players.update(players.active.id, { level: want }); // opens locked ones too
     if (params.has('bot')) { start(); bot = new Bot(sim, Number(params.get('bot')) || 1); }
     if (params.has('at')) { if (!params.has('bot')) start(); sim.startAt(Number(params.get('at'))); swoop = 1; }

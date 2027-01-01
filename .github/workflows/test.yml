@@ -1,0 +1,44 @@
+# Tests the game at every push: the simulation tests (the bot wins every level), then the built game played in a
+# headless browser, chapter by chapter, to the end. Pictures of every section go to the branch shots-<chapter>.
+name: Teste
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  unit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: npm }
+      - run: npm ci --include=dev
+      - run: npm test
+
+  play:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        chapter: [city, ruins, port, foundry, hive]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: npm }
+      - run: npm ci --include=dev
+      - run: npx playwright install --with-deps chromium
+      - run: npx vite build
+      - run: (npx vite preview --port 5200 --strictPort > /tmp/preview.log 2>&1 &) && sleep 5
+      - run: node scripts/ci-play.mjs shots http://localhost:5200/ ${{ matrix.chapter }}
+      - name: Pictures to the branch shots-${{ matrix.chapter }}
+        if: always()
+        run: |
+          cd shots && git init -q && git checkout -q -b shots-${{ matrix.chapter }} && git add -A
+          git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -qm "Teste ${{ github.sha }}"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" shots-${{ matrix.chapter }}
