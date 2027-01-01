@@ -807,6 +807,7 @@ def crystal_dome(P):
     crystals(P, (0, 0.6, -0.6), 1.8, 3.2, n=P.n(6, 3), seed=42, base="caveRock2")
     P.add("goldTrim", star((0, 5.6, 0), 0.4, depth=0.12))
     P.add("caveRock2", sbox((-0.07, 4.2, 2.6), (1.1, 0.3, 0.8), e=0.3, nu=P.n(10), nv=P.n(5)))
+    for x in (-0.8, 0.66): P.add("goldTrim", cyl(0.07, 3.5, P.n(8), (x, 0.6, 3.1)))   # posts that hold the balcony
 
 
 def gem_workshop(P):

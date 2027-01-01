@@ -11,7 +11,7 @@ import { BEND, NOISE, PARS } from './vfx/glsl.ts';
 const smooth = THREE.MathUtils.smoothstep, clock = { value: 0 }, /** 1 = as it lies there, more = flaring. */ glow = { value: 1 };
 export const forgeTime = (t: number) => { clock.value = t % 600; };
 export const forgeHeat = (k: number) => { glow.value = k; };
-/** Liquid metal: a dark skin that keeps tearing over the light. What falls draws out into threads. */
+/** Liquid light (violet in the Crystal Cave): a dark skin that keeps tearing over the light. What falls draws out into threads. */
 export function molten(m: THREE.Material, gain = 1) {
   if (m.userData.hot) return; m.userData.hot = true;
   patch(m, 'molten' + gain, s => {
@@ -22,7 +22,7 @@ export function molten(m: THREE.Material, gain = 1) {
         return mix(mix(mix(hh(i),hh(i+e.yxx),f.x),mix(hh(i+e.xyx),hh(i+e.yyx),f.x),f.y),mix(mix(hh(i+e.xxy),hh(i+e.yxy),f.x),mix(hh(i+e.xyy),hh(i+e.yyy),f.x),f.y),f.z); }
       ` + s.fragmentShader.replace('#include <opaque_fragment>', `{ vec3 p = vHot * vec3(9., mix(9., 1.7, vFall), 9.); p.y += uHot * mix(1.2, 5.5, vFall);
         float n = hn(p) * .6 + hn(p * 2.3 + 7.) * .4, facing = abs(dot(normal, normalize(vViewPosition)));
-        outgoingLight = mix(vec3(.62, .09, .015), mix(vec3(1.15, .33, .04), vec3(1.45, .82, .22), smoothstep(.5, .8, n)), smoothstep(.24, .54, n) * mix(1., smoothstep(.1, .75, facing), vFall)) * uHeat * ${gain.toFixed(2)}; }
+        outgoingLight = mix(vec3(.36, .07, .56), mix(vec3(.88, .32, 1.15), vec3(1.25, .88, 1.45), smoothstep(.5, .8, n)), smoothstep(.24, .54, n) * mix(1., smoothstep(.1, .75, facing), vFall)) * uHeat * ${gain.toFixed(2)}; }
         #include <opaque_fragment>`);
   });
 }
@@ -42,9 +42,9 @@ function makeSlab(): THREE.Group {
   for (const x of [-0.72, -0.24, 0.24, 0.72]) brass.push(new THREE.SphereGeometry(0.085, 12, 8).translate(x, 0.52, HALF + 0.03).toNonIndexed());
   for (const z of [-1.93, 1.93]) { iron.push(cyl(0.17, 17, 0, 9.5, z)); brass.push(cyl(0.34, 0.42, 0, 1.25, z), cyl(0.25, 0.3, 0, 2.6, z)); }
   const std = (color: string, metalness: number, roughness: number) => new THREE.MeshStandardMaterial({ color, metalness, roughness });
-  const mats: [THREE.BufferGeometry[], THREE.Material][] = [[iron, std('#4b4a60', 0.35, 0.42)], [ivory, std('#f1e2c4', 0.02, 0.5)], [brass, std('#d99a35', 0.7, 0.32)], [[box(1.94, 0.16, L - 0.24, 0, 0.08, 0, 0.05)], std('#ff7a1c', 0, 0.6)]];
+  const mats: [THREE.BufferGeometry[], THREE.Material][] = [[iron, std('#4b4a60', 0.35, 0.42)], [ivory, std('#f6e8f6', 0.02, 0.5)], [brass, std('#e7b35a', 0.7, 0.32)], [[box(1.94, 0.16, L - 0.24, 0, 0.08, 0, 0.05)], std('#c46cff', 0, 0.6)]];
   for (const [parts, m] of mats) {
-    if (parts === mats[3][0]) molten(m); else rim(m, '#ffb27a', 0.55, 2.4);
+    if (parts === mats[3][0]) molten(m); else rim(m, '#ffc8f0', 0.55, 2.4);
     const o = new THREE.Mesh(mergeGeometries(parts.map(p => p.index ? p.toNonIndexed() : p)), m); o.castShadow = o.receiveShadow = true; o.frustumCulled = false; g.add(o);
   }
   return g;
