@@ -1,0 +1,5 @@
+ERROR port-winds: PROBLEMĂ: phase=won screen=play hits=0 score=9693 beat=114 în 323s, 0.3 cadre/s
+ERROR port-cranes: PROBLEMĂ: phase=won screen=play hits=0 score=5401 beat=102 în 277s, 1.0 cadre/s
+ERROR port-wasps: PROBLEMĂ: phase=won screen=play hits=0 score=11888 beat=118 în 339s, 0.3 cadre/s
+ERROR port-storm: PROBLEMĂ: phase=won screen=play hits=0 score=20116 beat=134 în 431s, 2.7 cadre/s
+ERROR port: PROBLEMĂ: phase=run screen=play hits=0 score=92687 beat=193 în 1509s, 0.7 cadre/s
