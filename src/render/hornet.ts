@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import type { Sim } from '../game/sim.ts';
 import { T } from '../game/tuning.ts';
+import { Befriend } from './befriend.ts';
 import { limbs, type Limb } from './limb.ts';
 import { patch, rim, softBlob } from './materials.ts';
 import { airborne } from './port.ts';
@@ -34,6 +35,7 @@ export class Hornet {
   /** Chest height while she hovers. */ readonly HOME = 7.4;
   /** Where shots leave, and the middle of her face, in the world. */ readonly muzzle = new THREE.Vector3(); readonly face = new THREE.Vector3(0, 7, -T.bossRel);
   /** Distance to the hero as drawn. */ rel = 0;
+  private friend?: Befriend;
   private W: Record<string, THREE.Object3D | undefined> = {}; private B: Record<string, THREE.Vector3> = {}; private limbs: Limb[]; private blur: (THREE.Mesh | undefined)[] = [];
   private mats: { m: THREE.MeshStandardMaterial; c: THREE.Color; e: number }[] = [];
   private s = { on: false, t: 0, y: 0, x: 0, vx: 0, dive: 0, hurt: 0, flip: 9, pass: 9, passRel: 0, passY: 0, had: false, wound: 0, age: 0, jx: 0, jy: 0, roll: 0 };
@@ -137,7 +139,7 @@ export class Hornet {
     // death: thrown up, wings fail, then she spins away over the side and down into the clouds
     const throe = smooth(d, 0, 0.18), spin = Math.max(0, d - 0.42), side = s.x > 0.2 ? 1 : -1, shake = flare * 0.07 + tight * 0.1 + (dying ? throe * (1 - smooth(d, 0.4, 0.6)) * 0.3 : 0) + kick * 0.24 + daze * 0.05;
     o.visible = !(dying && d > 2.6);
-    const px = s.x + s.jx + Math.sin(time * 71) * shake + side * (smooth(spin, 0.3, 1.05) * 7.6 - Math.sin(spin * 8.5) * 2.4 * Math.min(1, spin * 3) * (1 - smooth(spin, 0.5, 1))), py = s.y + bob + s.jy + tight * 0.8 - flare * 0.5 + kick * 0.5 + (s.hurt > 0.01 ? Math.sin(fk * Math.PI) * 1.2 : 0) + throe * 1.1 - spin * 1.6 - Math.max(0, spin - 0.3) ** 2 * 13; // reels over the road, then goes over the side
+    const px = s.x + s.jx + Math.sin(time * 71) * shake + side * (smooth(spin, 0.3, 1.05) * 7.6 - Math.sin(spin * 8.5) * 2.4 * Math.min(1, spin * 3) * (1 - smooth(spin, 0.5, 1))), py = s.y + bob + s.jy + tight * 0.8 - flare * 0.5 + kick * 0.5 + (s.hurt > 0.01 ? Math.sin(fk * Math.PI) * 1.2 : 0) + throe * 1.1 + spin * 1.4 + Math.max(0, spin - 0.3) ** 2 * 8; // reels over the road, then, set free, flies up and away
     o.position.set(px, py + Math.cos(time * 83) * shake * 0.6, -this.rel - kick * 1.7 - throe * 1.4 + snap * 0.5 + flare * 2.6);
     const back = passing && s.pass > 0.26 ? 1 - smooth(s.pass, PASS * 0.52, PASS * 0.95) : 0, pitch = s.dive * 0.98 * (1 - back * 0.35) - rear * 0.34 + entry * 1.15 - smooth(entry, 0.02, 0.14) * (1 - smooth(entry, 0.14, 0.5)) * 0.55;
     s.roll = ground ? smooth(u, 0.33, 0.6) * Math.PI * 2 * (L!.lane > 0 ? -1 : 1) : 0;
@@ -178,6 +180,7 @@ export class Hornet {
     const flash = (b.hitT < 0.14 && !dying ? 1 : 0) + (dying && d < 0.42 && Math.sin(d * 70) > 0.2 ? 0.9 : 0), hot = 1 + w * 0.45 + flare * 0.8 + tight * 0.5 + open * 0.7 + snap * 0.5 + Math.max(rear, s.dive) * 0.25;
     const angry = mad < 9 ? smooth(mad, 0.1, 1.2) * (1 + flare * 0.7) : w;
     this.fury.value = angry * (0.62 + 0.14 * Math.sin(time * 6)) + (dying ? throe * (1 - dead * 0.75) * 0.9 : 0);
+    (this.friend ??= new Befriend(this.o)).apply(dying ? smooth(d, 0.3, 1.3) : 0);
     this.edge.value = mad < 9 ? Math.max(tight, flare) * 0.95 + w * 0.15 : w * (1 - dead) * (0.15 + 0.08 * Math.sin(time * 9));
     this.halo.material.opacity = (0.16 + flare * 0.22) * (1 - s.dive) * (1 - entry) * (1 - dead) * (fk < 1 ? 0 : 1 - s.hurt);
     this.halo.material.color.set(CALM_HALO).lerp(FLASH, w * 0.18);

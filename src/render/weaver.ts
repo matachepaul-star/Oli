@@ -3,6 +3,7 @@ import { LANE_W } from '../contracts.ts';
 import type { Sim } from '../game/sim.ts';
 import { T } from '../game/tuning.ts';
 import { cracked } from './hornet.ts';
+import { Befriend } from './befriend.ts';
 import { limbs, type Limb } from './limb.ts';
 import { rim } from './materials.ts';
 import { BEND, PARS } from './vfx/glsl.ts';
@@ -36,6 +37,7 @@ export class SweepMark {
 export class Weaver {
   /** Waist height at rest; lower once she is angry. */ HOME = 7.6;
   readonly muzzle = new THREE.Vector3(); readonly face = new THREE.Vector3(0, 7, -T.bossRel); /** Distance to the hero as drawn. */ get rel() { return this.s.rel; }
+  private friend?: Befriend;
   private W: Record<string, THREE.Object3D | undefined> = {}; private B: Record<string, THREE.Vector3> = {}; private legs: Limb[]; private mats: { m: THREE.MeshStandardMaterial; c: THREE.Color; e: number }[] = [];
   /** As drawn: distance, height, sideways speed and how much each of her moods shows. */
   private s = { t: 0, on: false, age: 0, rel: 0, y: 0, x: 0, vx: 0, hit: 0, up: 0, dive: 0, sw: 0, web: 0, ph: 0, fury: 0 }; private rake: { beat: number; side: number; d: number } | null = null;
@@ -89,7 +91,7 @@ export class Weaver {
     if (!dying) { const goal = H + rear * 1.6 + s.up * 8 - s.dive * (H - 2.9) * (1 - s.up * 0.8) - s.sw * (H - 6.7); s.y = s.age < 2.2 || mad < 9 ? H + drop0 * (s.age < 2.2 ? 1 : 0) + plunge : to(s.y, goal, L ? 26 : 10); }
     const shake = (dying ? throe * hung * 0.3 : 0) + kick * 0.22 + roar * 0.07, bob = (1 - s.dive) * (1 - s.sw) * (breath * 0.24 + Math.sin(ph * 0.77) * 0.16), bounce = land ? Math.sin(Math.min(1, land / 0.34) * Math.PI) * 0.8 : 0;
     o.visible = !(dying && d > 3);
-    o.position.set(s.x + Math.sin(time * 71) * shake + side * (lurch * 1.6 * hung + off * 11) + rs * lean * 1.5, (dying ? mix(s.y + throe * 1.1 - lurch * 1.3, 2.75, drop * drop) + bounce - off * off * 17 : s.y + bob + kick * 0.5) + Math.cos(time * 83) * shake * 0.6, -s.rel - kick * 1.6 - throe * 1.4 + snap * 0.6 + roar * 2.4 - coil * 0.7);
+    o.position.set(s.x + Math.sin(time * 71) * shake + side * (lurch * 1.6 * hung + off * 11) + rs * lean * 1.5, (dying ? mix(s.y + throe * 1.1 - lurch * 1.3, 2.75, drop * drop) + bounce + off * off * 7 /* set free, she floats up and away */ : s.y + bob + kick * 0.5) + Math.cos(time * 83) * shake * 0.6, -s.rel - kick * 1.6 - throe * 1.4 + snap * 0.6 + roar * 2.4 - coil * 0.7);
     o.rotation.set(-0.04 - rear * 0.42 - s.dive * 0.62 - s.sw * 0.12 - roar * 0.2 - falling * 0.3 + slip * 0.35 - kick * 0.2 - s.hit * (dying ? 0.15 : 0.28) - throe * 0.25 * hung + drop * 0.1 + snap * 0.12 + s.up * 0.35 * (1 - s.hit), rs * lean * 0.42, clamp(-s.vx * 0.035, -0.3, 0.3) - rs * lean * 0.2 + Math.sin(ph * 0.95) * 0.05 * (1 - s.dive) + s.hit * Math.sin(b.hitT * 9) * 0.45 - side * (lurch * 0.5 * hung + off * 3.4) + Math.sin(d * 11) * throe * hung * 0.12 + slip * Math.sin(mad * 13) * 0.14);
     o.scale.setScalar(S * (1 + kick * 0.05 + roar * 0.05)); const flat = land ? Math.exp(-land * 7) * 0.3 : 0, brake = Math.exp(-Math.abs(s.age - 0.95) * 9) * 0.16 + (mad < 9 ? Math.exp(-Math.abs(mad - 0.78) * 9) * 0.16 : 0); W.body?.scale.set(1 + flat - brake * 0.6, 1 - flat + brake, 1 + flat - brake * 0.6); o.updateMatrixWorld(true);
     if (W.thread) { const gone = dying ? snap1 : cut; W.thread.quaternion.copy(o.quaternion).invert(); W.thread.position.y = B.thread.y + gone * 10 + gone * gone * 60; W.thread.visible = gone < 0.8 && !(angry && mad >= 9); W.thread.rotation.z += Math.sin(time * 40) * Math.min(1, gone) * 0.3; }
@@ -122,6 +124,7 @@ export class Weaver {
     { const on = R ? smooth(rq, 0.05, 0.3) * (1 - smooth(v, 0.2, 0.75)) : 0; this.wind.visible = on > 0.01; if (on > 0.01) { this.wind.position.set(0, 1.75, -s.rel); this.wind.scale.setScalar(reach / 7.4); this.wu.uA.value = on * 0.8; this.wu.uF.value = Math.asin(clamp(cross / 7.6, -1, 1)); this.wu.uS.value = rs; } }
     const flash = (b.hitT < 0.14 && !dying ? 1 : 0) + (dying && d < 0.42 && Math.sin(d * 70) > 0.2 ? 0.9 : 0), hot = 1 + w * 0.4 + roar * 0.9 + open * 0.8 + snap * 0.5 + Math.max(rear, s.dive, s.sw) * 0.3; // eyes and the heart of the diamond say what is coming
     this.fury.value = (mad < 9 ? smooth(mad, 0.15, 1.2) * (0.7 + roar * 0.8) : w * (0.6 + 0.14 * Math.sin(time * 5) + s.sw * 0.2)) + (dying ? throe * (1 - smooth(d, 1.3, 2.2)) * 0.9 - smooth(d, 1.6, 2.4) * 0.6 : 0);
+    (this.friend ??= new Befriend(this.o)).apply(dying ? smooth(d, 0.3, 1.3) : 0);
     for (const x of this.mats) if (flash > 0) { x.m.emissive.copy(x.c).lerp(FLASH, 0.75); x.m.emissiveIntensity = x.c.getHex() ? x.e : 0.26 * flash; } else { x.m.emissive.copy(x.c); x.m.emissiveIntensity = x.e * hot * (1 - curl * 0.8); }
     o.updateMatrixWorld(true); W.muzzle?.getWorldPosition(this.muzzle); W.head?.getWorldPosition(this.face);
   }

@@ -26,7 +26,7 @@ def lin(h):
 # name: (colour, metallic, roughness, emissive colour or None, emissive strength)
 MATS = {
     "coat": ("#FFF7F8", 0.0, 0.52, None, 0),        # pearl white, a breath of pink; satin, so the blue sky does not mirror in it
-    "muzzle": ("#FFEEF6", 0.0, 0.4, None, 0),
+    "muzzle": ("#FFF1F6", 0.0, 0.55, None, 0),      # only a breath of pink, and as matt as the coat, so it never turns blue-grey
     "hoof": ("#F4B844", 0.6, 0.3, None, 0),         # gold
     "hornGlow": ("#FFE9B0", 0.3, 0.25, "#FFD98A", 0.9),
     "eye": ("#2A1A3E", 0.1, 0.12, None, 0),
@@ -148,9 +148,8 @@ def build():
     P, N, I = tube([(0, y, z) for y, z in zip(ys, zs)], rad, n=28)
     P = P.copy(); P[:, 0] *= 0.94; N = N.copy(); N[:, 0] /= 0.94; N /= np.linalg.norm(N, axis=1, keepdims=True)
     r.add("hips", "coat", (P, N, I))
-    # tail root: a short rainbow tuft; the flowing tail itself is drawn by the game
-    for i, (m, dy) in enumerate(zip(["maneP", "maneY", "maneL"], (0.05, 0.0, -0.05))):
-        r.add("hips", m, ellipsoid((0, 1.1 + dy, 0.62 + i * 0.02), (0.08, 0.07, 0.11), nu=16, nv=10))
+    # tail root: a short dock in the coat, the flowing rainbow tail drawn by the game starts at its end
+    r.add("hips", "coat", tube([(0, 1.02, 0.46), (0, 1.09, 0.6), (0, 1.09, 0.7)], [0.12, 0.085, 0.055], n=16))
     r.node("tailAnchor", "hips", (0, 1.09, 0.7))
 
     # neck and head
@@ -158,7 +157,8 @@ def build():
     r.add("neck", "coat", tube([(0, 1.02, -0.36), (0, 1.22, -0.46), (0, 1.42, -0.58)], [0.2, 0.17, 0.15], caps=False))
     r.node("head", "neck", (0, 1.44, -0.6))
     r.add("head", "coat", ellipsoid((0, 1.57, -0.66), (0.25, 0.25, 0.27)))
-    r.add("head", "muzzle", ellipsoid((0, 1.46, -0.85), (0.14, 0.118, 0.17)))
+    r.add("head", "coat", tube([(0, 1.6, -0.62), (0, 1.53, -0.76), (0, 1.48, -0.84)], [0.2, 0.16, 0.13], n=22, caps=False))   # the face runs into the muzzle: no ball on a ball
+    r.add("head", "muzzle", ellipsoid((0, 1.47, -0.86), (0.135, 0.112, 0.13)))
     for sx in (-1, 1):
         r.add("head", "blush", ellipsoid((sx * 0.06, 1.43, -1.01), (0.013, 0.008, 0.008), nu=10, nv=6))  # nostril
         # eye: a dark almond, a violet iris low in it, a pupil, a big glint and a small one, three lashes
@@ -207,11 +207,10 @@ def build():
             r.node(shin, leg, (x, 0.47, zk))
             r.add(shin, "coat", tube([(x, 0.47, zk), (x, 0.3, zk), (x, 0.14, zk - 0.005)], [0.07, 0.072, 0.07], n=16))
             r.node(hoof, shin, (x, 0.14, zk - 0.005))
-            r.add(hoof, "hoof", ellipsoid((x, 0.075, zk - 0.02), (0.094, 0.078, 0.1), nu=20, nv=12,
-                                           squash=lambda y: 0.86 + 0.14 * y))
-            # a puff of rainbow fluff above each hoof
-            r.add(hoof, RAINBOW[(0 if end == "F" else 3) + (0 if side == "L" else 1)],
-                  ellipsoid((x, 0.15, zk - 0.005), (0.085, 0.045, 0.085), nu=16, nv=8))
+            # a real hoof: a low golden cup, wider at the ground, under a soft white fetlock that flares over it
+            r.add(hoof, "hoof", tube([(x, 0.012, zk - 0.015), (x, 0.06, zk - 0.012), (x, 0.115, zk - 0.008)], [0.098, 0.09, 0.074], n=20, caps=False))
+            r.add(hoof, "hoof", ellipsoid((x, 0.012, zk - 0.015), (0.098, 0.012, 0.098), nu=20, nv=6))
+            r.add(hoof, "coat", tube([(x, 0.2, zk - 0.005), (x, 0.15, zk - 0.006), (x, 0.11, zk - 0.008)], [0.071, 0.088, 0.096], n=18, caps=False))
     return r
 
 

@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import type { Sim } from '../game/sim.ts';
 import { T } from '../game/tuning.ts';
+import { Befriend } from './befriend.ts';
 import { BossFx } from './bossfx.ts';
 import { limbs, type Limb } from './limb.ts';
 import { rim } from './materials.ts';
@@ -35,6 +36,7 @@ export class Guard {
   private readonly claws: Claw[];
   private readonly legs: Limb[];
   private readonly materials: { m: THREE.MeshStandardMaterial; emissive: THREE.Color; intensity: number }[] = [];
+  private readonly friend: Befriend;
   private lastTime = 0;
   private lastWave = -1;
   private braced = false;
@@ -69,6 +71,7 @@ export class Guard {
       }
       this.materials.push({ m, emissive: m.emissive.clone(), intensity: m.emissiveIntensity });
     });
+    this.friend = new Befriend(o);
     this.off();
   }
 
@@ -100,8 +103,8 @@ export class Guard {
     const rageKick = raging ? 1 - smooth(rage, 0.12, 0.53) : 0;
     const roar = smooth(rage, 0.46, 0.73) * (1 - smooth(rage, 1.4, 1.8));
     const stagger = smooth(d, 0, 0.15) * (1 - smooth(d, 0.24, 0.58));
-    const collapse = smooth(d, 0.36, 1.12);
-    const gone = smooth(d, 1.28, 1.82);
+    const collapse = smooth(d, 0.36, 1.12) * 0.45; // set free, it only sits down
+    const gone = 0;
     const entry = 1 - smooth(b.rel, 27, 59);
     const stride = 1 - entry;
     const settle = smooth(b.rel, 25, 28) * (1 - smooth(b.rel, 28, 30));
@@ -163,6 +166,7 @@ export class Guard {
       }
     }
 
+    this.friend.apply(dying ? smooth(d, 0.3, 1.3) : 0);
     this.fx.begin(time, sim.dist);
     if (wave?.fired) {
       const from = this.o.position.z + 4.75;

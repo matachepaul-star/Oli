@@ -3,6 +3,7 @@ import type { Sim } from '../game/sim.ts';
 import { T } from '../game/tuning.ts';
 import { BossFx } from './bossfx.ts';
 import { cracked } from './hornet.ts';
+import { Befriend } from './befriend.ts';
 import { Limb } from './limb.ts';
 import { rim } from './materials.ts';
 import { forgeHeat, molten } from './press.ts';
@@ -27,6 +28,7 @@ export class Smith {
   /** Middle of the furnace, where what he is hit with goes. */ readonly HOME = 6.85;
   readonly muzzle = new THREE.Vector3(); readonly face = new THREE.Vector3(0, this.HOME, -T.bossRel); rel = T.bossRel;
   /** Deck and beetle together. */ readonly o = new THREE.Group();
+  private friend?: Befriend;
   private W: Record<string, THREE.Object3D | undefined> = {}; private fx: BossFx; private fury = { value: 0 }; private halo: THREE.Mesh; private glow = { uK: { value: 0 }, uR: { value: 3 }, uB: { value: 0 }, t: { value: 0 } }; private flame = { uK: { value: 0 }, t: { value: 0 } };
   private mats: { m: THREE.MeshStandardMaterial; c: THREE.Color; e: number }[] = []; private ingot: THREE.Mesh; /** Turns with the tongs. */ private wrist = new THREE.Group(); private tip = new THREE.Vector3(0, 1.02, 1.45); private tipDir = new THREE.Vector3(); private armR?: Limb; private armL?: Limb; private hand = pose(0, 0, 0, 0, 0); private claw = pose(0, 0, 0, 0, 0, 1); private lamp = new THREE.PointLight('#ff8a3c', 0, 17, 1.6);
   /** `hit`: world beat of the last blow; `flat`: it was the shock wave. */ private s = { on: false, t: 0, age: 0, hit: -99, flat: false, next: -1, wave: -1, sway: 0, fury: 0, landed: false, fell: false };
@@ -81,8 +83,8 @@ export class Smith {
     if (inn >= 1 && !s.landed) { s.landed = true; s.sway = 1; }
     const slip = smooth(d, 0.75, 1.5), away = Math.max(0, d - 1.25), give = Math.exp(-Math.max(0, d - 0.75) * 6) * Math.sin(Math.max(0, d - 0.75) * 24) * 0.06 * (d > 0.75 ? 1 : 0), swing = Math.sin(time * 6.5) * s.sway * 0.03 + Math.sin(time * 0.8) * 0.008;
     this.rel = b.state === 'in' ? Math.min(b.rel, 44) : T.bossRel + (dying ? d * 3 : 0); const z = -this.rel - BACK - kick * 0.7;
-    o.visible = d < 3.2; o.position.set(b.x * 0.22 + slip * 1.6 + away * 7.5 + away * away * 3, DECK + drop - hit * 0.16 - away * 2 - away * away * 11 + Math.sin(time * 1.1) * 0.05, z);
-    o.rotation.set(kick * -0.05 + swing * 0.6 + away * 0.3, 0, swing - slip * 0.36 - away * 0.75 + give);
+    o.visible = d < 3.2; o.position.set(b.x * 0.22 + slip * 1.6 + away * 7.5 + away * away * 3, DECK + drop - hit * 0.16 + away * 1.2 + Math.sin(time * 1.1) * 0.05, z);
+    o.rotation.set(kick * -0.05 + swing * 0.6 + away * 0.3, 0, swing - slip * 0.36 - away * 0.12 + give);
 
     // ───── body
     const flinch = Math.max(kick, throe); rot(W.body, 0.05 - lift * 0.14 + hit * 0.16 + roar * 0.1 - flinch * 0.24 + cock * -0.06 + snap * 0.14 - tug * 0.05, lift * 0.2 - 0.04 - cock * 0.22 + snap * 0.2 + dip * 0.1, Math.sin(time * 41) * 0.012 * (roar + throe) + slip * 0.2);
@@ -108,6 +110,7 @@ export class Smith {
     o.updateMatrixWorld(true); this.wrist.localToWorld(this.muzzle.copy(this.tip)); if (W.muzzle) W.muzzle.getWorldPosition(this.face); else this.model.localToWorld(this.face.set(0, -0.39, 1.83));
     const flare = Math.max(kick, throe), dead = smooth(d, 1.6, 2.6), open = Math.max(stuck, sim.entities.some(e => e.kind === 'shot' && e.src === 'boss' && e.state !== 'dead' && e.fired) || sim.entities.some(e => e.state === 'fly') ? 0.7 : 0), heat = (1.3 + s.fury * 0.2 + lift * 0.35 + open * 0.4 + roar * 0.45 + dip * 0.3 + flare * 0.9 + hit * 0.2 + (last ? 0.35 + 0.25 * Math.sin(time * 9) : 0)) * (1 - dead * 0.7);
     forgeHeat(heat); this.fury.value = s.fury * (0.6 + 0.12 * Math.sin(time * 6)) + (rage < 9 ? roar * 0.7 : 0) + (last ? 0.2 : 0) + throe * 0.6; this.flame.t.value = time % 600; this.flame.uK.value = clamp(s.fury * 0.72 + roar * 0.5 + flare * 0.4 + breath * 0.04, 0, 1.3) * (1 - dead);
+    (this.friend ??= new Befriend(this.model)).apply(dying ? smooth(d, 0.3, 1.3) : 0);
     const flash = b.hitT < 0.14 && !dying ? 1 : 0; for (const x of this.mats) if (x.m.name !== 'fire') { if (flash) { x.m.emissive.copy(x.c).lerp(FLASH, 0.7); x.m.emissiveIntensity = x.c.getHex() ? x.e : 0.24; } else { x.m.emissive.copy(x.c); x.m.emissiveIntensity = x.e * (1 + s.fury * 0.4 + roar * 0.6); } }
     this.lamp.position.set(this.face.x, this.face.y - 0.8, this.face.z + 2.4); this.lamp.intensity = o.visible ? (24 + breath * 3 + hit * 40 + flare * 90 + roar * 50 + s.fury * 14) * (1 - dead) * inn : 0;
 

@@ -5,7 +5,7 @@ from PIL import Image, ImageDraw, ImageFilter
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); TEX = os.path.join(ROOT, "public", "textures")
 OLD = os.path.join(ROOT, "scripts", "old_models")
-rng = np.random.default_rng(7)
+rng = np.random.default_rng(7); TAU = 2 * math.pi
 
 
 def hexc(h): h = h.lstrip("#"); return np.array([int(h[i:i + 2], 16) for i in (0, 2, 4)], float) / 255
@@ -124,10 +124,33 @@ def forest():
     out.convert("RGB").save(os.path.join(TEX, "ruins.webp"), "WEBP", quality=92, method=6)
 
 
+def jelly_cells():
+    """The Shadow Jellyfish in place of the Weaver (bottom-left cell of ruins.webp) and a halo of light rings in place of
+    her web (bottom-middle cell). The moon (bottom-right) stays."""
+    img = Image.open(os.path.join(TEX, "ruins.webp")).convert("L"); W, H = img.size; c = W // 3; top = H // 2; S = 2
+    m = Image.new("L", (c * S, (H - top) * S), 0); d = ImageDraw.Draw(m); w, h = m.size; cx = w / 2
+    d.pieslice([cx - 190 * S, 40 * S, cx + 190 * S, 380 * S], 180, 360, fill=255)           # the bell
+    for k in range(9):                                                                       # its ruffled rim
+        x = cx - 190 * S + k * 380 * S / 8; d.ellipse([x - 26 * S, 190 * S, x + 26 * S, 236 * S], fill=255)
+    for k in range(8):                                                                       # eight wavy tentacles
+        x0 = cx - 160 * S + k * 320 * S / 7; pts = [(x0 + 28 * S * math.sin(t * 7 + k), 220 * S + t * (250 + 30 * (k % 3)) * S) for t in np.linspace(0, 1, 30)]
+        for i in range(len(pts) - 1): d.line([pts[i], pts[i + 1]], fill=255, width=int((18 - 14 * i / len(pts)) * S))
+    for sx in (-1, 1):                                                                       # eyes and brows cut out of it
+        d.ellipse([cx + sx * 70 * S - 30 * S, 120 * S, cx + sx * 70 * S + 30 * S, 185 * S], fill=0)
+        d.line([(cx + sx * 30 * S, 112 * S), (cx + sx * 110 * S, 100 * S)], fill=0, width=10 * S)
+    img.paste(m.resize((c, H - top), Image.LANCZOS), (0, top))
+    a = Image.new("L", (c * S, (H - top) * S), 0); d = ImageDraw.Draw(a); w, h = a.size
+    for k in range(7):                                                                       # rings of light, thinner and fainter outward
+        r = (40 + k * 34) * S; v = int(255 * (1 - k / 8)); pts = [(w / 2 + (r + 6 * S * math.sin(t * 12 + k)) * math.cos(t), h / 2 + (r + 6 * S * math.sin(t * 12 + k)) * math.sin(t)) for t in np.linspace(0, TAU, 200)]
+        d.line(pts + [pts[0]], fill=v, width=max(1, int((5 - k * 0.5) * S)))
+    img.paste(a.resize((c, H - top), Image.LANCZOS), (c, top))
+    img.convert("RGB").save(os.path.join(TEX, "ruins.webp"), "WEBP", quality=92, method=6)
+
+
 if __name__ == "__main__":
     import shutil
     for f in ("planet", "hive", "ruins"):
         p = os.path.join(OLD, f + ".webp")
         if not os.path.exists(p): shutil.copy(os.path.join(TEX, f + ".webp"), p)
-    moon(); castle(); forest()
+    moon(); castle(); forest(); jelly_cells()
 

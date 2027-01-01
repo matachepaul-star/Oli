@@ -3,6 +3,7 @@ import { LANE_W } from '../contracts.ts';
 import type { Entity, Sim } from '../game/sim.ts';
 import { T } from '../game/tuning.ts';
 import type { BossFx } from './bossfx.ts';
+import { Befriend } from './befriend.ts';
 import { limbs, type Limb } from './limb.ts';
 import { patch, rim } from './materials.ts';
 
@@ -26,6 +27,7 @@ export class Queen {
   /** Where shots and rays leave, her face and her heart, in the world. */ readonly muzzle = new THREE.Vector3(); readonly face = new THREE.Vector3(0, 9, -T.bossRel); readonly heart = new THREE.Vector3();
   /** Where a blow lands: the face, or the heart once it lies open. */ readonly target = new THREE.Vector3(0, 9, -T.bossRel);
   /** Distance to the hero as drawn. */ rel = 0;
+  private friend?: Befriend;
   private W: Record<string, THREE.Object3D | undefined> = {}; private B: Record<string, THREE.Vector3> = {}; private limbs: Limb[]; private pieces: Piece[] = []; private loose = new THREE.Group();
   private mats: { m: THREE.MeshStandardMaterial; c: THREE.Color; e: number; k: 'eye' | 'heart' | 'glow' | 'skin' }[] = [];
   private u = { uHeat: { value: 0.2 }, uCrack: { value: 0 }, uCrackT: { value: 0 }, uFree: { value: 0 }, uAsh: { value: 0 } };
@@ -110,7 +112,7 @@ export class Queen {
     const u = L ? 1 - (L.beat - world) / T.lungeLead : 0, road = L ? L.d - sim.dist : 99, rear = L ? smooth(u, 0, 0.18) * (1 - smooth(u, 0.28, 0.5)) : 0; s.dive = L ? smooth(u, last ? 0.12 : 0.26, 0.74) : to(s.dive, 0, 4.5);
     const calm = !L && !this.sweep && !wave && !aim && !dying && !raging, ch = shot < 1.4 && calm ? 1 - Math.max(0, shot) / 1.4 : 0, open = ch * ch * (3 - 2 * ch);
     const h = Math.max(0, 1 - b.hitT / 0.5), kick = dying ? 0 : h * h; if (b.hitT < 0.05 && this.rel < 16) s.hurt = 1; s.hurt = to(s.hurt, 0, 1.7);
-    const throe = smooth(d, 0, 0.14), burst = smooth(d, 0.3, 1.5), fall = Math.max(0, d - FREE - 0.15), tip = smooth(d, FREE - 0.1, 3.0), free = smooth(d, 0.55, FREE), ash = smooth(d, FREE, FREE + 0.55);
+    const throe = smooth(d, 0, 0.14), burst = smooth(d, 0.3, 1.5), fall = Math.max(0, d - FREE - 0.15), tip = smooth(d, FREE - 0.1, 3.0), free = smooth(d, 0.55, FREE), ash = 0; // set free, she does not turn to ash
     s.lean = to(s.lean, last && !L && !raging ? 1 : 0, 2);
 
     // ───────── the body
@@ -184,6 +186,7 @@ export class Queen {
       if (flash > 0 && x.k !== 'heart') { x.m.emissive.copy(x.c).lerp(FLASH, 0.75); x.m.emissiveIntensity = x.k === 'skin' ? 0.13 * flash : x.e; continue; }
       x.m.emissive.copy(x.c); if (free > 0 && x.k !== 'skin') x.m.emissive.lerp(TURQ, x.k === 'heart' ? free : smooth(d, 1.1, FREE)); x.m.emissiveIntensity = (1 - ash * (x.k === 'skin' ? 0 : 0.92)) * x.e * (x.k === 'heart' ? 0.8 + sick * 0.55 + beat * 0.35 + aim * 0.5 + burst * 0.6 : x.k === 'eye' ? hot * (1 - blink * 0.8) * (1 - s.lean * 0.25) : hot);
     }
+    (this.friend ??= new Befriend(this.o)).apply(dying ? smooth(d, 0.9, FREE + 0.4) : 0);
     if (W.core) { const c = 1 + beat * 0.09 * (1 + sick) + aim * 0.14 + burst * 0.35; W.core.scale.setScalar(c); W.core.rotation.y = time * 0.5; }
     o.updateMatrixWorld(true); W.muzzle?.getWorldPosition(this.muzzle); W.core?.getWorldPosition(this.heart); if (W.head) this.face.set(0, 0.55, 1.25).applyMatrix4(W.head.matrixWorld); this.target.copy(last || dying ? this.heart : this.face);
 
