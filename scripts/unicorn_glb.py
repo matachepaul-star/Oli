@@ -198,14 +198,14 @@ def build():
 
     # legs: F = front, B = back (hind); upper leg -> shin -> hoof
     for side, sx in (("L", -1), ("R", 1)):
-        for end, z, top, r0, r1 in (("F", -0.3, 0.8, 0.105, 0.09), ("B", 0.33, 0.82, 0.12, 0.092)):
+        for end, z, top, r0, r1 in (("F", -0.3, 0.8, 0.105, 0.072), ("B", 0.33, 0.82, 0.12, 0.078)):
             x = sx * (0.15 if end == "F" else 0.145)
             leg, shin, hoof = f"leg{end}{side}", f"shin{end}{side}", f"hoof{end}{side}"
             r.node(leg, "hips", (x, top, z))
             zk = z + (0.03 if end == "B" else 0)
-            r.add(leg, "coat", tube([(x, top + 0.04, z), (x, 0.66, z), (x, 0.47, zk)], [r0, (r0 + r1) / 2, r1], n=18))
+            r.add(leg, "coat", tube([(x, top + 0.04, z), (x, 0.66, z), (x, 0.47, zk)], [r0, (r0 + r1) / 2, r1], n=18))   # the thigh narrows into the knee, so the joint reads as one leg, not a ball
             r.node(shin, leg, (x, 0.47, zk))
-            r.add(shin, "coat", tube([(x, 0.47, zk), (x, 0.3, zk), (x, 0.14, zk - 0.005)], [0.085, 0.074, 0.072], n=16))
+            r.add(shin, "coat", tube([(x, 0.47, zk), (x, 0.3, zk), (x, 0.14, zk - 0.005)], [0.07, 0.072, 0.07], n=16))
             r.node(hoof, shin, (x, 0.14, zk - 0.005))
             r.add(hoof, "hoof", ellipsoid((x, 0.075, zk - 0.02), (0.094, 0.078, 0.1), nu=20, nv=12,
                                            squash=lambda y: 0.86 + 0.14 * y))
