@@ -1,8 +1,8 @@
 .td {
-  /* Orașul roboților: ivory moulded plates, brass rims, dark screens, turquoise readouts */
-  --ink: #23263A; --gun: #34384A; --ivory: #F4E6CF; --brass: #D9962E; --turq: #22E3DC; --amber: #FFC46A;
+  /* Oli: pearl-pink moulded plates, rose-gold rims, dark screens, aqua readouts */
+  --ink: #23263A; --gun: #34384A; --ivory: #FBE6F2; --brass: #E08BBE; --turq: #22E3DC; --amber: #FFC46A;
   --gold: #FFC52E; --coral: #FF4B3E; --violet: #8E2BC9; --magenta: #FF3DC8; --cyan: #7DF3FF; --mauve: #BFAFC0;
-  --plate: linear-gradient(#FFF9EC, var(--ivory) 42%, #DCC9BC);
+  --plate: linear-gradient(#FFF7FC, var(--ivory) 42%, #E2C8E0);
   --glass: linear-gradient(#171A2B, #2A2E45);
   --bevel: inset 0 .12em 0 rgba(255,255,255,.9), inset 0 -.18em 0 rgba(110,86,122,.32);
   --drop: 0 0 0 .1em var(--ink), 0 .28em 0 .1em var(--ink), 0 .45em .8em rgba(8,6,22,.5);

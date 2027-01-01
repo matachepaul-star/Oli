@@ -1,6 +1,13 @@
-# ROBOLT
+# OLI
 
-A 3-lane action runner built with three.js. A robot city on a frontier planet lives off round turquoise turbines, and a violet beetle swarm is choking them, so the city goes dark district by district. Bolt, a small robot-knight with huge fists and a turbine backpack, runs through it to stop the swarm and its queen. Everything lands on the beat: obstacles sit on beats, and one special attack, the Raza, clears a whole lane. The in-game language is Romanian.
+Oli is a small white unicorn with a pastel rainbow mane. She gallops through Robot City on a frontier planet, where round turquoise turbines keep the robots alive and a violet beetle swarm is choking them. Oli runs to stop the swarm and its queen: she knocks out bugs with her horn, shields herself in a rainbow bubble and fires the Raza curcubeu, a rainbow beam from her horn that clears a whole lane. Everything lands on the beat. The in-game language is Romanian.
+
+This is a themed copy of [ROBOLT](https://github.com/VladRM/robolt). The levels, enemies and controls are the same; what changed:
+
+- **The hero** is Oli (`public/models/hero.glb`), built by `python3 scripts/unicorn_glb.py` (numpy only, no Blender; add `--preview` for PNGs in `shots/`). Her gallop and moves are in `src/render/hero.ts`, her flowing tail and mane are rainbow ribbons drawn there too.
+- **The Raza** fires from the tip of her horn (`hornTip`) in rainbow colours (`src/render/beam.ts`).
+- **Colours**: every sky gets a pastel pink and lilac grade (`FAIRY` in `src/render/sky.ts`), and the menus are pearl pink (`src/ui/ui.css`).
+- **Texts**: the game is called OLI and the hero Oli (`src/i18n.ts`).
 
 The design brief is in `docs/DESIGN.md`, the art direction in `docs/ART.md`.
 

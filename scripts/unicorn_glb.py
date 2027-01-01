@@ -1,0 +1,325 @@
+"""Oli, unicornul: public/models/hero.glb, built with numpy only (no Blender needed).
+
+    python3 scripts/unicorn_glb.py            # writes public/models/hero.glb
+    python3 scripts/unicorn_glb.py --preview  # also writes preview PNGs to shots/
+
+Same conventions as the old hero: glTF axes (Y up), the hero faces -Z, L/R = her own side (left is -X).
+Geometry is authored in world space, rest pose, then re-based on the pivot of its node, so every node has
+identity rotation, unit scale and its origin at the joint. The animation (src/render/hero.ts) finds the nodes by name.
+Colour comes from a few flat materials; COLOR_0 carries a soft baked shade (darker underneath), like the other models.
+"""
+import json, math, os, struct, sys
+import numpy as np
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+OUT = os.path.join(ROOT, "public", "models", "hero.glb")
+SCALE = 0.9  # the design below is drawn a little big; this brings the horn tip to about 1.9 m
+
+
+def lin(h):
+    c = [int(h[i:i + 2], 16) / 255 for i in (1, 3, 5)]
+    return [x / 12.92 if x <= .04045 else ((x + .055) / 1.055) ** 2.4 for x in c]
+
+
+# name: (colour, metallic, roughness, emissive colour or None, emissive strength)
+MATS = {
+    "coat": ("#FFF7FC", 0.0, 0.42, None, 0),        # pearl white, a breath of pink
+    "muzzle": ("#FFE3F0", 0.0, 0.5, None, 0),
+    "hoof": ("#F4B844", 0.6, 0.3, None, 0),         # gold
+    "hornGlow": ("#FFE9B0", 0.3, 0.25, "#FFD98A", 0.9),
+    "eye": ("#2A1A3E", 0.1, 0.12, None, 0),
+    "shine": ("#FFFFFF", 0.0, 0.3, "#FFFFFF", 1.2),
+    "blush": ("#FF9EC7", 0.0, 0.6, None, 0),
+    "maneP": ("#FF86C2", 0.0, 0.45, None, 0),       # pink
+    "maneO": ("#FFB27A", 0.0, 0.45, None, 0),       # peach
+    "maneY": ("#FFE27A", 0.0, 0.45, None, 0),       # butter yellow
+    "maneA": ("#72E3D8", 0.0, 0.45, None, 0),       # aqua
+    "maneL": ("#B49BFF", 0.0, 0.45, None, 0),       # lilac
+}
+RAINBOW = ["maneP", "maneO", "maneY", "maneA", "maneL"]
+
+
+# ---------------------------------------------------------------- surfaces
+def rot_to(d):
+    """Rotation matrix taking +Y to unit vector d."""
+    d = np.asarray(d, float); d = d / np.linalg.norm(d); y = np.array([0, 1.0, 0])
+    v = np.cross(y, d); c = float(np.dot(y, d))
+    if np.linalg.norm(v) < 1e-9:
+        return np.eye(3) if c > 0 else np.diag([1.0, -1.0, -1.0])
+    vx = np.array([[0, -v[2], v[1]], [v[2], 0, -v[0]], [-v[1], v[0], 0]])
+    return np.eye(3) + vx + vx @ vx * (1 / (1 + c))
+
+
+def ellipsoid(c, r, nu=28, nv=18, R=None, squash=None):
+    """Ellipsoid centred at c with radii r; R rotates it; squash(y01) optional radius profile along its Y."""
+    u = np.linspace(0, 2 * np.pi, nu + 1); v = np.linspace(0, np.pi, nv + 1)
+    uu, vv = np.meshgrid(u, v)
+    x = np.sin(vv) * np.cos(uu); y = np.cos(vv); z = np.sin(vv) * np.sin(uu)
+    if squash is not None:
+        k = squash((y + 1) / 2); x = x * k; z = z * k
+    P = np.stack([x * r[0], y * r[1], z * r[2]], -1).reshape(-1, 3)
+    N = np.stack([x / r[0], y / r[1], z / r[2]], -1).reshape(-1, 3)
+    if R is not None:
+        P = P @ R.T; N = N @ R.T
+    N = N / np.maximum(np.linalg.norm(N, axis=1, keepdims=True), 1e-9)
+    P = P + np.asarray(c, float)
+    I = []
+    W = nu + 1
+    for j in range(nv):
+        for i in range(nu):
+            a = j * W + i; b = a + W
+            if j > 0: I.append((a, a + 1, b))
+            if j < nv - 1: I.append((a + 1, b + 1, b))
+    return P, N, np.array(I, np.int64)
+
+
+def tube(pts, radii, n=20, caps=True, twist=None):
+    """Smooth tube through points with a radius at each point; caps are half-ellipsoid domes."""
+    pts = np.asarray(pts, float); radii = np.asarray(radii, float); m = len(pts)
+    T = np.gradient(pts, axis=0); T /= np.linalg.norm(T, axis=1, keepdims=True)
+    ref = np.array([1.0, 0, 0]) if abs(T[0][0]) < 0.9 else np.array([0, 0, 1.0])
+    Nn = np.cross(T[0], ref); Nn /= np.linalg.norm(Nn); frames = []
+    for i in range(m):
+        if i:
+            Nn = Nn - T[i] * np.dot(Nn, T[i]); Nn /= np.linalg.norm(Nn)
+        frames.append((Nn.copy(), np.cross(T[i], Nn)))
+    ang = np.linspace(0, 2 * np.pi, n + 1)
+    P, Nm = [], []
+    for i in range(m):
+        a, b = frames[i]
+        for t in ang:
+            rr = radii[i] * (twist(i / (m - 1), t) if twist else 1.0)
+            d = np.cos(t) * a + np.sin(t) * b
+            P.append(pts[i] + d * rr); Nm.append(d)
+    P = np.array(P); Nm = np.array(Nm); I = []
+    W = n + 1
+    for i in range(m - 1):
+        for k in range(n):
+            a0 = i * W + k; b0 = a0 + W
+            I.append((a0, b0, a0 + 1)); I.append((a0 + 1, b0, b0 + 1))
+    parts = [(P, Nm, np.array(I, np.int64))]
+    if caps:
+        for end, sgn in ((0, -1), (m - 1, 1)):
+            R = rot_to(T[end] * sgn); r = radii[end]
+            e = ellipsoid(pts[end], (r, r * 0.9, r), nu=n, nv=10, R=R)
+            keep = ((e[0] - pts[end]) @ (T[end] * sgn)) >= -1e-6
+            parts.append(_subset(e, keep))
+    return merge(parts)
+
+
+def _subset(mesh, keep):
+    P, N, I = mesh; idx = np.full(len(P), -1); idx[keep] = np.arange(keep.sum())
+    I2 = idx[I]; I2 = I2[(I2 >= 0).all(1)]
+    return P[keep], N[keep], I2
+
+
+def merge(parts):
+    Ps, Ns, Is, off = [], [], [], 0
+    for P, N, I in parts:
+        Ps.append(P); Ns.append(N); Is.append(I + off); off += len(P)
+    return np.vstack(Ps), np.vstack(Ns), np.vstack(Is) if Is else np.zeros((0, 3), np.int64)
+
+
+# ---------------------------------------------------------------- the rig
+class Rig:
+    def __init__(self):
+        self.nodes = {}  # name -> dict(parent, pivot, geo: {mat: [meshes]})
+        self.order = []
+
+    def node(self, name, parent, pivot):
+        self.nodes[name] = {"parent": parent, "pivot": np.asarray(pivot, float), "geo": {}}
+        self.order.append(name)
+
+    def add(self, name, mat, mesh):
+        self.nodes[name]["geo"].setdefault(mat, []).append(mesh)
+
+
+def build():
+    r = Rig()
+    r.node("root", None, (0, 0, 0))
+    r.node("hips", "root", (0, 0.9, 0))
+    # body: barrel with a rounder chest and rump, so it reads as a toy from behind
+    zs = np.linspace(-0.5, 0.52, 11); rad = [0.2, 0.29, 0.33, 0.33, 0.31, 0.3, 0.31, 0.33, 0.33, 0.29, 0.19]
+    ys = [0.99, 0.975, 0.96, 0.95, 0.94, 0.94, 0.945, 0.955, 0.965, 0.98, 1.0]
+    P, N, I = tube([(0, y, z) for y, z in zip(ys, zs)], rad, n=28)
+    P = P.copy(); P[:, 0] *= 0.94; N = N.copy(); N[:, 0] /= 0.94; N /= np.linalg.norm(N, axis=1, keepdims=True)
+    r.add("hips", "coat", (P, N, I))
+    # tail root: a short rainbow tuft; the flowing tail itself is drawn by the game
+    for i, (m, dy) in enumerate(zip(["maneP", "maneY", "maneL"], (0.05, 0.0, -0.05))):
+        r.add("hips", m, ellipsoid((0, 1.1 + dy, 0.62 + i * 0.02), (0.08, 0.07, 0.11), nu=16, nv=10))
+    r.node("tailAnchor", "hips", (0, 1.09, 0.7))
+
+    # neck and head
+    r.node("neck", "hips", (0, 1.12, -0.38))
+    r.add("neck", "coat", tube([(0, 1.02, -0.36), (0, 1.22, -0.46), (0, 1.42, -0.58)], [0.2, 0.17, 0.15], caps=False))
+    r.node("head", "neck", (0, 1.44, -0.6))
+    r.add("head", "coat", ellipsoid((0, 1.57, -0.66), (0.25, 0.25, 0.27)))
+    r.add("head", "muzzle", ellipsoid((0, 1.45, -0.87), (0.155, 0.13, 0.18)))
+    for sx in (-1, 1):
+        r.add("head", "blush", ellipsoid((sx * 0.07, 1.42, -1.035), (0.016, 0.01, 0.01), nu=10, nv=6))  # nostril
+        r.add("head", "eye", ellipsoid((sx * 0.165, 1.6, -0.82), (0.05, 0.072, 0.045), nu=18, nv=12))  # eye
+        r.add("head", "shine", ellipsoid((sx * 0.185, 1.635, -0.848), (0.017, 0.017, 0.012), nu=10, nv=6))
+        r.add("head", "blush", ellipsoid((sx * 0.19, 1.5, -0.83), (0.045, 0.028, 0.04), nu=14, nv=8))
+        # ears: soft cones leaning out, pink inside
+        base = np.array((sx * 0.13, 1.75, -0.6)); d = np.array((sx * 0.35, 1, 0.1))
+        d = d / np.linalg.norm(d)
+        r.add("head", "coat", tube([base, base + d * 0.09, base + d * 0.17], [0.065, 0.05, 0.012], n=14))
+        r.add("head", "blush", ellipsoid(base + d * 0.085 + np.array((0, 0, -0.035)), (0.03, 0.06, 0.012), R=rot_to(d), nu=12, nv=8))
+    # the horn: a twisted golden cone, up and forward from the forehead
+    hb = np.array((0, 1.78, -0.76)); hd = np.array((0, math.cos(math.radians(35)), -math.sin(math.radians(35)))); HL = 0.44
+    r.node("horn", "head", hb)
+    hp = [hb + hd * (HL * k / 12) for k in range(13)]; hr = [0.075 * (1 - k / 12) ** 0.9 + 0.004 for k in range(13)]
+    r.add("horn", "hornGlow", tube(hp, hr, n=22, twist=lambda u, t: 1 + 0.16 * math.sin(2 * t - u * 24)))
+    r.node("hornTip", "horn", hb + hd * (HL + 0.02))
+    # forelock and mane: pastel rainbow tufts from between the ears down the crest of the neck
+    r.add("head", "maneP", ellipsoid((0.0, 1.8, -0.7), (0.09, 0.06, 0.08), R=rot_to((0.3, 1, -0.6)), nu=16, nv=10))
+    r.add("head", "maneL", ellipsoid((-0.06, 1.78, -0.74), (0.07, 0.05, 0.07), R=rot_to((-0.5, 1, -0.6)), nu=16, nv=10))
+    crest = [((0, 1.79, -0.52), (0.1, 0.13, 0.1)), ((0, 1.66, -0.44), (0.1, 0.13, 0.1)), ((0, 1.5, -0.36), (0.1, 0.13, 0.095)),
+             ((0, 1.34, -0.28), (0.095, 0.12, 0.09)), ((0, 1.2, -0.2), (0.09, 0.1, 0.085))]
+    for i, (c, rad) in enumerate(crest):
+        owner = "head" if i == 0 else "neck"
+        tilt = rot_to((0, 0.6, 1))
+        r.add(owner, RAINBOW[i], ellipsoid(c, rad, R=tilt, nu=18, nv=12))
+        # a second, offset tuft so the mane falls to both sides
+        r.add(owner, RAINBOW[(i + 2) % 5], ellipsoid((c[0] + 0.07, c[1] - 0.05, c[2] + 0.03), (rad[0] * 0.7, rad[1] * 0.8, rad[2] * 0.7), R=tilt, nu=14, nv=10))
+        r.add(owner, RAINBOW[(i + 4) % 5], ellipsoid((c[0] - 0.07, c[1] - 0.06, c[2] + 0.03), (rad[0] * 0.65, rad[1] * 0.75, rad[2] * 0.65), R=tilt, nu=14, nv=10))
+    r.node("maneAnchor", "head", (0, 1.76, -0.5))
+
+    # legs: F = front, B = back (hind); upper leg -> shin -> hoof
+    for side, sx in (("L", -1), ("R", 1)):
+        for end, z, top, r0, r1 in (("F", -0.3, 0.8, 0.12, 0.092), ("B", 0.33, 0.82, 0.14, 0.095)):
+            x = sx * (0.165 if end == "F" else 0.16)
+            leg, shin, hoof = f"leg{end}{side}", f"shin{end}{side}", f"hoof{end}{side}"
+            r.node(leg, "hips", (x, top, z))
+            zk = z + (0.03 if end == "B" else 0)
+            r.add(leg, "coat", tube([(x, top + 0.04, z), (x, 0.66, z), (x, 0.47, zk)], [r0, (r0 + r1) / 2, r1], n=18))
+            r.node(shin, leg, (x, 0.47, zk))
+            r.add(shin, "coat", tube([(x, 0.47, zk), (x, 0.3, zk), (x, 0.14, zk - 0.005)], [0.085, 0.074, 0.072], n=16))
+            r.node(hoof, shin, (x, 0.14, zk - 0.005))
+            r.add(hoof, "hoof", ellipsoid((x, 0.075, zk - 0.02), (0.094, 0.078, 0.1), nu=20, nv=12,
+                                           squash=lambda y: 0.86 + 0.14 * y))
+            # a puff of rainbow fluff above each hoof
+            r.add(hoof, RAINBOW[(0 if end == "F" else 3) + (0 if side == "L" else 1)],
+                  ellipsoid((x, 0.15, zk - 0.005), (0.085, 0.045, 0.085), nu=16, nv=8))
+    return r
+
+
+# ---------------------------------------------------------------- export
+def shade(P, N):
+    """Soft baked light: darker underneath and low down, a touch lighter on top. Linear RGB."""
+    up = N[:, 1]; h = np.clip(P[:, 1] / 1.9, 0, 1)
+    k = 0.72 + 0.2 * (up * 0.5 + 0.5) + 0.08 * h
+    return np.repeat(np.clip(k, 0, 1)[:, None], 3, 1)
+
+
+def world_pivot(r, name):
+    return r.nodes[name]["pivot"]
+
+
+def export(r, path):
+    bin_ = bytearray(); views, accs, meshes, nodes = [], [], [], []
+    mat_names = list(MATS.keys()); mat_idx = {m: i for i, m in enumerate(mat_names)}; used = set()
+
+    def view(data, target):
+        while len(bin_) % 4: bin_.append(0)
+        off = len(bin_); bin_.extend(data); views.append({"buffer": 0, "byteOffset": off, "byteLength": len(data), "target": target})
+        return len(views) - 1
+
+    def acc(arr, ctype, typ, target, minmax=False):
+        a = {"bufferView": view(arr.tobytes(), target), "componentType": ctype, "count": int(len(arr)), "type": typ}
+        if minmax:
+            a["min"] = [float(v) for v in arr.min(0)]; a["max"] = [float(v) for v in arr.max(0)]
+        accs.append(a); return len(accs) - 1
+
+    index = {n: i for i, n in enumerate(r.order)}
+    for name in r.order:
+        nd = r.nodes[name]; piv = nd["pivot"]; par = nd["parent"]
+        t = (piv - (r.nodes[par]["pivot"] if par else 0)) * SCALE
+        node = {"name": name}
+        if np.abs(t).max() > 1e-9: node["translation"] = [float(v) for v in t]
+        kids = [index[k] for k in r.order if r.nodes[k]["parent"] == name]
+        if kids: node["children"] = kids
+        if nd["geo"]:
+            prims = []
+            for m, parts in nd["geo"].items():
+                P, N, I = merge(parts); used.add(m)
+                C = shade(P, N)
+                Pl = ((P - piv) * SCALE).astype(np.float32); Nl = N.astype(np.float32)
+                ii = I.astype(np.uint16 if len(P) < 65536 else np.uint32).reshape(-1)
+                prims.append({"attributes": {"POSITION": acc(Pl, 5126, "VEC3", 34962, True), "NORMAL": acc(Nl, 5126, "VEC3", 34962),
+                                             "COLOR_0": acc(C.astype(np.float32), 5126, "VEC3", 34962)},
+                              "indices": acc(ii, 5123 if ii.dtype == np.uint16 else 5125, "SCALAR", 34963), "material": mat_idx[m]})
+            meshes.append({"name": name, "primitives": prims}); node["mesh"] = len(meshes) - 1
+        nodes.append(node)
+    mats = []
+    for m in mat_names:
+        col, metal, rough, emi, strength = MATS[m]
+        d = {"name": m, "pbrMetallicRoughness": {"baseColorFactor": lin(col) + [1], "metallicFactor": metal, "roughnessFactor": rough}}
+        if emi:
+            d["emissiveFactor"] = lin(emi)
+            if strength != 1: d["extensions"] = {"KHR_materials_emissive_strength": {"emissiveStrength": strength}}
+        mats.append(d)
+    gl = {"asset": {"version": "2.0", "generator": "robolt scripts/unicorn_glb.py"}, "extensionsUsed": ["KHR_materials_emissive_strength"],
+          "scene": 0, "scenes": [{"name": "Scene", "nodes": [index["root"]]}], "nodes": nodes, "materials": mats, "meshes": meshes,
+          "accessors": accs, "bufferViews": views, "buffers": [{"byteLength": len(bin_)}]}
+    while len(bin_) % 4: bin_.append(0)
+    gl["buffers"][0]["byteLength"] = len(bin_)
+    js = json.dumps(gl, separators=(",", ":")).encode()
+    while len(js) % 4: js += b" "
+    total = 12 + 8 + len(js) + 8 + len(bin_)
+    with open(path, "wb") as f:
+        f.write(struct.pack("<III", 0x46546C67, 2, total))
+        f.write(struct.pack("<II", len(js), 0x4E4F534A)); f.write(js)
+        f.write(struct.pack("<II", len(bin_), 0x004E4942)); f.write(bin_)
+    return total
+
+
+# ---------------------------------------------------------------- preview (software raster, rest pose)
+def preview(r, out_dir):
+    from PIL import Image
+    os.makedirs(out_dir, exist_ok=True)
+    tris = []
+    for name in r.order:
+        for m, parts in r.nodes[name]["geo"].items():
+            P, N, I = merge(parts); col = np.array([int(MATS[m][0][i:i + 2], 16) for i in (1, 3, 5)], float) / 255
+            emi = MATS[m][3] is not None
+            tris.append((P * SCALE, N, I, col, emi))
+
+    def render(eye, target, fname, W=520, H=520, fov=40):
+        eye = np.array(eye, float); target = np.array(target, float)
+        f = target - eye; f /= np.linalg.norm(f); s = np.cross(f, (0, 1, 0)); s /= np.linalg.norm(s); u = np.cross(s, f)
+        img = np.zeros((H, W, 3)); img[:] = (0.93, 0.9, 0.98); zb = np.full((H, W), np.inf)
+        L = np.array((0.4, 0.8, 0.45)); L /= np.linalg.norm(L); fl = 0.5 * H / math.tan(math.radians(fov / 2))
+        for P, N, I, col, emi in tris:
+            V = P - eye; x = V @ s; y = V @ u; z = V @ f
+            sx = W / 2 + fl * x / z; sy = H / 2 - fl * y / z
+            lam = np.clip(N @ L, 0, 1); k = np.ones(len(P)) if emi else 0.45 + 0.55 * lam
+            for a, b, c in I:
+                xs = np.array([sx[a], sx[b], sx[c]]); ys = np.array([sy[a], sy[b], sy[c]]); zs = np.array([z[a], z[b], z[c]])
+                area = (xs[1] - xs[0]) * (ys[2] - ys[0]) - (xs[2] - xs[0]) * (ys[1] - ys[0])
+                if abs(area) < 1e-9 or (zs <= 0.05).any(): continue
+                x0, x1 = int(max(0, xs.min())), int(min(W - 1, xs.max() + 1)); y0, y1 = int(max(0, ys.min())), int(min(H - 1, ys.max() + 1))
+                if x0 > x1 or y0 > y1: continue
+                gx, gy = np.meshgrid(np.arange(x0, x1 + 1) + 0.5, np.arange(y0, y1 + 1) + 0.5)
+                w0 = ((xs[1] - gx) * (ys[2] - gy) - (xs[2] - gx) * (ys[1] - gy)) / area
+                w1 = ((xs[2] - gx) * (ys[0] - gy) - (xs[0] - gx) * (ys[2] - gy)) / area
+                w2 = 1 - w0 - w1; inside = (w0 >= 0) & (w1 >= 0) & (w2 >= 0)
+                if not inside.any(): continue
+                zz = w0 * zs[0] + w1 * zs[1] + w2 * zs[2]; kk = w0 * k[a] + w1 * k[b] + w2 * k[c]
+                sub = zb[y0:y1 + 1, x0:x1 + 1]; upd = inside & (zz < sub)
+                sub[upd] = zz[upd]; img[y0:y1 + 1, x0:x1 + 1][upd] = np.clip(col * kk[upd][:, None], 0, 1)
+        Image.fromarray((img * 255).astype(np.uint8)).save(os.path.join(out_dir, fname))
+
+    render((0, 4, 6.3), (0, 1.2, -8), "oli_game_view.png", fov=59, W=640, H=420)
+    render((3.2, 1.3, -0.2), (0, 1.0, -0.2), "oli_side.png")
+    render((1.6, 1.6, -3.4), (0, 1.15, -0.3), "oli_front.png")
+    render((1.4, 1.5, 2.6), (0, 1.1, 0), "oli_back.png")
+
+
+if __name__ == "__main__":
+    rig = build()
+    size = export(rig, OUT)
+    print(f"wrote {OUT} ({size / 1024:.0f} KB, {len(rig.order)} nodes)")
+    if "--preview" in sys.argv:
+        preview(rig, os.path.join(ROOT, "shots"))
+        print("previews in shots/")

@@ -70,25 +70,25 @@ let logoId = 0;
 const logo = (id = `td-gold-${++logoId}`) => `
 <svg class="logo" viewBox="0 48 620 212" role="img" aria-label="${GAME_NAME}">
   <defs><linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1">
-    <stop offset="0" stop-color="#FFFDF6"/><stop offset=".5" stop-color="#F4E6CF"/>
-    <stop offset=".54" stop-color="#FFD765"/><stop offset="1" stop-color="#E9A126"/>
+    <stop offset="0" stop-color="#FFFDFB"/><stop offset=".5" stop-color="#FFE3F2"/>
+    <stop offset=".54" stop-color="#FFB0DA"/><stop offset="1" stop-color="#C98CFF"/>
   </linearGradient></defs>
   <g class="streaks" stroke="#23263A" stroke-width="6" stroke-linecap="round">
-    <rect x="10" y="92" width="92" height="17" rx="8" fill="#22E3DC"/>
-    <rect x="40" y="124" width="52" height="15" rx="7" fill="#F4E6CF"/>
-    <rect x="4" y="158" width="88" height="19" rx="9" fill="#FF4B3E"/>
-    <rect x="34" y="191" width="54" height="15" rx="7" fill="#22E3DC"/>
+    <rect x="10" y="92" width="92" height="17" rx="8" fill="#FF86C2"/>
+    <rect x="40" y="124" width="52" height="15" rx="7" fill="#FFE27A"/>
+    <rect x="4" y="158" width="88" height="19" rx="9" fill="#72E3D8"/>
+    <rect x="34" y="191" width="54" height="15" rx="7" fill="#B49BFF"/>
   </g>
   <g transform="skewX(-10)" font-family="'Lilita One', sans-serif" stroke-linejoin="round">
-    ${[[GAME_NAME, 152, 204, 176, 450]].map(([t, x, y, size, len]) => `
+    ${[[GAME_NAME, 152 + (450 - Math.min(450, GAME_NAME.length * 95)) / 2, 204, 176, Math.min(450, GAME_NAME.length * 95)]].map(([t, x, y, size, len]) => `
     <g font-size="${size}">
       <text x="${x}" y="${+y + 13}" textLength="${len}" lengthAdjust="spacingAndGlyphs" fill="#23263A" stroke="#23263A" stroke-width="34">${t}</text>
-      <text x="${x}" y="${+y + 7}" textLength="${len}" lengthAdjust="spacingAndGlyphs" fill="#94601C" stroke="#94601C" stroke-width="20">${t}</text>
-      <text x="${x}" y="${y}" textLength="${len}" lengthAdjust="spacingAndGlyphs" fill="#D9962E" stroke="#D9962E" stroke-width="20">${t}</text>
+      <text x="${x}" y="${+y + 7}" textLength="${len}" lengthAdjust="spacingAndGlyphs" fill="#8A3A78" stroke="#8A3A78" stroke-width="20">${t}</text>
+      <text x="${x}" y="${y}" textLength="${len}" lengthAdjust="spacingAndGlyphs" fill="#D46AB4" stroke="#D46AB4" stroke-width="20">${t}</text>
       <text x="${x}" y="${y}" textLength="${len}" lengthAdjust="spacingAndGlyphs" fill="url(#${id})" stroke="#23263A" stroke-width="5" paint-order="stroke">${t}</text>
     </g>`).join('')}
   </g>
-  <g transform="translate(520 178) scale(3.2) rotate(10 12 12)">${icons.bolt.replace(/^<svg[^>]*>|<\/svg>$/g, '')}</g>
+  <g transform="translate(520 178) scale(3.2) rotate(10 12 12)">${icons.star.replace(/^<svg[^>]*>|<\/svg>$/g, '')}</g>
 </svg>`;
 
 const soundCtl = `<div class="snd" role="group" data-aria="sound.title"><button type="button" class="bMute" data-title="sound.title"></button><input type="range" class="vol" min="0" max="100" step="5" data-aria="sound.volume"></div>`;

@@ -1,14 +1,14 @@
 /** Every player-visible string, in English (the default) and Romanian. */
 
 /** The game's name, also drawn in the logo. Rename it here; `<title>` in index.html is only the pre-script fallback. */
-export const GAME_NAME = 'ROBOLT';
-/** The robot the player runs as. */
-export const HERO_NAME = 'Bolt';
+export const GAME_NAME = 'OLI';
+/** The unicorn the player runs as. */
+export const HERO_NAME = 'Oli';
 
 const en = {
   // loading and menu
-  'loading': 'Spinning up the turbines…',
-  'menu.tag': 'Save Robot City from the Swarm!',
+  'loading': 'Oli is lighting up her horn…',
+  'menu.tag': 'Gallop with Oli and save Robot City from the Swarm!',
   'menu.play': 'Play',
   'menu.withCamera': 'Play with camera',
   'menu.withKeys': 'Play with keyboard',
@@ -25,7 +25,7 @@ const en = {
   'level.city-tutorial': 'Getting Started',
   'level.city-roi': 'The Swarm',
   'level.city-shield': 'The Shield',
-  'level.city-raza': 'The Laser',
+  'level.city-raza': 'The Rainbow',
   'chapter.city': 'Robot City',
   'chapter.ruins': 'The Ruins',
   'chapter.port': 'Sky Harbor',
@@ -95,11 +95,11 @@ const en = {
   'sound.volume': 'Volume',
   'sound.off': 'Turn sound off',
   'sound.on': 'Turn sound on',
-  'ultra.name': 'Laser',
-  'ultra.label': 'LASER',
-  'ultra.ready': 'Laser ready',
-  'ultra.active': 'Laser firing',
-  'ultra.charging': 'Laser charging',
+  'ultra.name': 'Rainbow beam',
+  'ultra.label': 'BEAM',
+  'ultra.ready': 'Rainbow ready',
+  'ultra.active': 'Rainbow firing',
+  'ultra.charging': 'Rainbow charging',
   'pause.title': 'Paused',
   'pause.sub': 'Take a breather. {hero} will wait for you.',
   'pause.resume': 'Keep going',
@@ -125,10 +125,10 @@ const en = {
   // banners, popups and hints during the run
   'tryAgain': 'Try again!',
   'banner.start': 'GO!',
-  'banner.ultra': 'LASER!',
+  'banner.ultra': 'RAINBOW!',
   'banner.queen': 'THE QUEEN!',
   'banner.rage': 'SHE IS FURIOUS!',
-  'banner.last': 'ONE LAST PUNCH!',
+  'banner.last': 'ONE LAST HORN JAB!',
   'hint.ray': 'Leave the glowing lane!',
   'banner.guard': 'THE GUARD!',
   'banner.weaver': 'THE WEAVER!',
@@ -189,13 +189,13 @@ const en = {
   'how.duck.game': 'Slide under the toothy maws.',
   'how.strike.title': 'Quick punch',
   'how.strike.text': 'Punch fast with one hand, then pull it back.',
-  'how.strike.game': 'Knock out the bugs ahead of you.',
+  'how.strike.game': 'Oli knocks out the bugs with her horn.',
   'how.shield.title': 'Crossed-arm shield',
   'how.shield.text': 'Cross your arms on your chest when fire gets close, then drop them.',
   'how.shield.game': 'Send the fire right back.',
   'how.ultra.title': 'Palm laser',
   'how.ultra.text': 'When LASER glows, push both palms straight at the camera and hold for a moment.',
-  'how.ultra.game': 'Smash the Brute and clear your lane.',
+  'how.ultra.game': 'Oli fires a rainbow from her horn: it smashes the Brute and clears your lane.',
   'how.room.light': 'Light in front of you',
   'how.room.space': 'Space to move',
   'how.room.fragile': 'Nothing breakable nearby',
@@ -262,8 +262,8 @@ const en = {
 export type TextKey = keyof typeof en;
 
 const ro: Record<TextKey, string> = {
-  'loading': 'Se aprind turbinele…',
-  'menu.tag': 'Salvează Orașul roboților de Roi!',
+  'loading': 'Oli își aprinde cornul…',
+  'menu.tag': 'Galopează cu Oli și salvează Orașul roboților de Roi!',
   'menu.play': 'Joacă',
   'menu.withCamera': 'Joacă cu camera',
   'menu.withKeys': 'Joacă cu tastatura',
@@ -349,7 +349,7 @@ const ro: Record<TextKey, string> = {
   'sound.volume': 'Volum',
   'sound.off': 'Oprește sunetul',
   'sound.on': 'Pornește sunetul',
-  'ultra.name': 'Raza',
+  'ultra.name': 'Raza curcubeu',
   'ultra.label': 'RAZA',
   'ultra.ready': 'Raza e gata',
   'ultra.active': 'Raza trage',
@@ -378,10 +378,10 @@ const ro: Record<TextKey, string> = {
 
   'tryAgain': 'Mai încearcă!',
   'banner.start': 'START!',
-  'banner.ultra': 'RAZA!',
+  'banner.ultra': 'CURCUBEU!',
   'banner.queen': 'REGINA!',
   'banner.rage': 'E FURIOASĂ!',
-  'banner.last': 'ULTIMUL PUMN!',
+  'banner.last': 'ULTIMA ÎMPUNSĂTURĂ!',
   'hint.ray': 'Ieși de pe banda aprinsă!',
   'banner.guard': 'STRAJA!',
   'banner.weaver': 'ȚESĂTOAREA!',
@@ -441,13 +441,13 @@ const ro: Record<TextKey, string> = {
   'how.duck.game': 'Aluneci pe sub fălcile cu colți.',
   'how.strike.title': 'Pumn rapid',
   'how.strike.text': 'Lovește repede cu o singură mână, apoi trage-o înapoi.',
-  'how.strike.game': 'Dobori gândacii din fața ta.',
+  'how.strike.game': 'Oli doboară gândacii cu cornul.',
   'how.shield.title': 'Scut în cruce',
   'how.shield.text': 'Încrucișează brațele la piept când focul e aproape, apoi lasă-le jos.',
   'how.shield.game': 'Trimiți focul înapoi.',
-  'how.ultra.title': 'Raza cu palmele',
+  'how.ultra.title': 'Raza curcubeu',
   'how.ultra.text': 'Când RAZA strălucește, împinge ambele palme drept spre cameră și ține o clipă.',
-  'how.ultra.game': 'Spargi Colosul și mături banda ta.',
+  'how.ultra.game': 'Oli trage un curcubeu din corn: sparge Colosul și mătură banda.',
   'how.room.light': 'Lumină din față',
   'how.room.space': 'Loc liber în jur',
   'how.room.fragile': 'Nimic fragil aproape',
