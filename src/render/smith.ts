@@ -10,7 +10,7 @@ import { forgeHeat, molten } from './press.ts';
 import { BEND, NOISE, PARS } from './vfx/glsl.ts';
 
 const smooth = THREE.MathUtils.smoothstep, clamp = THREE.MathUtils.clamp, mix = THREE.MathUtils.lerp;
-const A = new THREE.Vector3(), FLASH = new THREE.Color('#ffd0a0'), FIRE = new THREE.Color('#ff8a2c'), OPEN = new THREE.Color('#ffd070');
+const A = new THREE.Vector3(), FLASH = new THREE.Color('#f2d4ff'), FIRE = new THREE.Color('#c070ff'), OPEN = new THREE.Color('#ffb4f0'); // the Crystal Golem glows violet, not like a forge
 const rot = (o: THREE.Object3D | undefined, x: number, y: number, z: number) => { if (o) o.rotation.set(x, y, z); };
 /** Top of the deck over the road, and how far behind T.bossRel it hangs. */
 const DECK = 3.75, BACK = 0.5, SCALE = 1.24;
@@ -36,13 +36,13 @@ export class Smith {
   constructor(readonly model: THREE.Object3D, deck: THREE.Object3D | undefined, parent: THREE.Object3D, scene: THREE.Object3D) {
     const seen = new Set<THREE.MeshStandardMaterial>();
     model.traverse(n => { this.W[n.name] = n; if (n instanceof THREE.Mesh) seen.add(n.material as THREE.MeshStandardMaterial); });
-    for (const m of seen) { if (m.name === 'fire') molten(m, 1.5); if (/hide|gold|iron/.test(m.name)) rim(m, '#ffb27a', 0.75, 2.3); if (m.name === 'hide') cracked(m, this.fury, 1.25); this.mats.push({ m, c: m.emissive.clone(), e: m.emissiveIntensity }); }
+    for (const m of seen) { if (m.name === 'fire') molten(m, 1.5); if (/hide|gold|iron/.test(m.name)) rim(m, '#dcc2ff', 0.75, 2.3); if (m.name === 'hide') cracked(m, this.fury, 1.25); this.mats.push({ m, c: m.emissive.clone(), e: m.emissiveIntensity }); }
     model.position.set(0.2, 3.46, 0.2); model.scale.setScalar(SCALE);
     if (deck) deck.traverse((n: any) => { if (n.isMesh && n.material.name === 'molten') molten(n.material); });
     else { deck = new THREE.Mesh(new THREE.BoxGeometry(9.6, 1.2, 4.6).translate(0, -0.6, 0), new THREE.MeshStandardMaterial({ color: '#4b4a60', roughness: 0.5, metalness: 0.3 })); }
     this.o.add(deck, model); parent.add(this.o); this.fx = new BossFx(parent);
     scene.add(this.lamp); // always there and never hidden: a change in the number of lights would recompile every material
-    const hot = new THREE.MeshStandardMaterial({ color: '#ff7a1c', roughness: 0.6 }); molten(hot); this.ingot = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.42, 0.95), hot); this.ingot.visible = false; this.wrist.add(this.ingot);
+    const hot = new THREE.MeshStandardMaterial({ color: '#c46cff', roughness: 0.6 }); molten(hot); this.ingot = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.42, 0.95), hot); this.ingot.visible = false; this.wrist.add(this.ingot);
     { const { armR, foreR, hammer, armL, foreL, tongA, grip } = this.W; if (grip && tongA) this.tip.copy(grip.position).sub(tongA.position); this.tipDir.copy(this.tip).normalize(); this.ingot.position.copy(this.tip); if (armR && foreR && hammer) this.armR = new Limb(armR, foreR, hammer); if (armL && foreL && tongA) { this.armL = new Limb(armL, foreL, tongA); this.wrist.position.copy(tongA.position); foreL.add(this.wrist); } }
     // what comes out of his two chimneys: a breath of heat at first, tall flames once he is angry
     // the light that spills out of the furnace: it says where to aim; `uB` turns it into shafts

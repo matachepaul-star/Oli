@@ -137,7 +137,7 @@ def troll():
 
 
 # ================================================================ 2. the Shadow Jellyfish (the Weaver)
-JELLY = {"hide": grad("#D2B6FF", "#6B4BCB", "#24164F", rough=0.3), "bioGlow": glow("#FF9BE6", "#FF5FD0", 1.1), "gold": solid("#FFE3A0", 0.3, 0.5),
+JELLY = {"hide": grad("#9C74F0", "#4A2CA8", "#180C40", rough=0.3), "bioGlow": glow("#FF9BE6", "#FF5FD0", 1.1), "gold": solid("#FFE3A0", 0.3, 0.5),
          "eye": glow("#FFD6F4", "#FF8FE0", 1.2), "soft": solid("#FFFFFF", 0.3), "ink": solid("#1A1030", 0.3)}
 
 
@@ -304,7 +304,7 @@ def golem():
 
 
 # ================================================================ 5. Noxa, Queen of Shadows (the Queen)
-NOXA = {"hide": grad("#9A6BEA", "#3E1E86", "#12062C", rough=0.35), "shell": grad("#5A2F8E", "#2A1250", "#0C0418", rough=0.4), "gold": solid("#F2CC6E", 0.6, 0.3),
+NOXA = {"hide": grad("#6A48C6", "#2C1470", "#0E0424", rough=0.35), "shell": grad("#5A2F8E", "#2A1250", "#0C0418", rough=0.4), "gold": solid("#F2CC6E", 0.6, 0.3),
         "face": solid("#DCC8FF", 0.45), "bioGlow": glow("#FF7AD8", "#FF3FC0", 1.0), "heart": glow("#FF9EE8", "#FF4FD2", 2.0), "eye": glow("#FFE3FA", "#FF7AE6", 1.8), "soft": solid("#FFFFFF", 0.3), "ink": solid("#0E0620", 0.35)}
 
 
@@ -319,8 +319,11 @@ def noxa():
     b("abdomen", "bioGlow", ell((0, -1.2, 0.72), (0.18, 0.18, 0.1), nu=10, nv=6))
     b("core", "heart", crystal(p["core"] + (0, -0.35, 0), (0, 1, 0.2), 0.36, 0.9, sides=8, tip=0.45))
     b("core", "gold", lathe([(0.45, -0.05), (0.52, 0.05), (0.45, 0.12)], 16, p["core"] + (0, -0.32, -0.05)))
-    for s, node in ((1, "plateL"), (-1, "plateR")):
-        b(node, "shell", ell((s * 0.62, 0.0, 1.12), (0.55, 0.75, 0.22), nu=16, nv=12)); b(node, "gold", tube([(s * 0.2, 0.7, 1.3), (s * 0.85, 0.25, 1.28), (s * 0.7, -0.6, 1.2)], [0.05] * 3, n=8))
+    for s, node in ((1, "plateL"), (-1, "plateR")):   # long armour plates down her sides, edged in gold; they break off in the fight
+        R = Ry(s * 0.55) @ Rz(s * 0.12)
+        b(node, "shell", xf(sbox((0, 0, 0), (0.22, 0.85, 0.07), e=0.35, nu=8, nv=10), R=R, t=(s * 1.05, 0.2, 0.92)))
+        b(node, "gold", xf(sbox((0, 0, 0), (0.25, 0.05, 0.08), e=0.4, nu=6, nv=4), R=R, t=(s * 1.05, 1.02, 0.95)))
+        b(node, "bioGlow", xf(crystal((0, 0, 0), (0, -1, 0), 0.08, 0.3), R=R, t=(s * 1.05, -0.62, 0.97)))
     # the head: a pale violet face, huge glowing eyes, a crown of curved horns with gold tips
     b("head", "face", ell((0, 2.2, 1.25), (0.95, 1.1, 0.9), nu=26, nv=18))
     b("head", "shell", ell((0, 2.55, 0.85), (1.25, 1.2, 1.0), nu=22, nv=16))   # her dark hood of hair
