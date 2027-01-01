@@ -99,7 +99,7 @@ async function boot() {
     const a = KEYS[e.code]; if (!a || mode !== 'play' || e.metaKey || e.ctrlKey) return; e.preventDefault(); if (!e.repeat) sim.action(a);
   });
   window.addEventListener('keyup', e => { if (KEYS[e.code] === 'duck') sim.action('duckEnd'); });
-  document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); }); addEventListener('blur', () => { if (!params.has('bot')) pause(); });
+  document.addEventListener('visibilitychange', () => { if (document.hidden && !params.has('bot')) pause(); }); addEventListener('blur', () => { if (!params.has('bot')) pause(); });
 
   // ───────── feedback
   let trauma = 0, kick = 0, fov = 0, hurtFx = 0; const tmp = V(0, 0, 0);

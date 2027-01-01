@@ -29,7 +29,7 @@ def windows(P, c, r, y0, y1, n=6, mat="lamp", size=(0.22, 0.34), phase=0.0, rows
         y = y0 + (k + 0.5) * (y1 - y0) / rows
         for i in range(n):
             a = phase + TAU * (i + 0.5 * (k % 2)) / n; d = np.array((math.cos(a), 0, math.sin(a)))
-            P.add(mat, sbox(np.asarray(c) + d * r * 0.98 + (0, y, 0), (size[0], size[1], size[0]), e=0.35, nu=P.n(8), nv=P.n(6)))
+            P.add(mat, xf(sbox((0, 0, 0), (size[0], size[1], 0.07), e=0.35, nu=P.n(8), nv=P.n(6)), R=Ry(math.pi / 2 - a), t=np.asarray(c) + d * r * 0.965 + (0, y, 0)))
 
 
 def crenels(P, c, r, y, n=10, mat="stone", size=0.34):

@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { bend } from './bend.ts';
 import { LANE_W } from '../contracts.ts';
 
-/** A pit the Swarm has eaten into the road, full of acid. Pools in neighbouring lanes flow into one another. */
+/** A pit the Shadows have eaten into the road, full of shadow goo. Pools in neighbouring lanes flow into one another. */
 const time = { value: 0 };
 export const acidTime = (t: number) => { time.value = t; };
 const DEEP = 3.5;
@@ -30,9 +30,9 @@ function surface(l: number, r: number) {
         vec2 fl = vec2(vX, vP.y) + vec2(sin(uT * .7 + vP.y * 2.), cos(uT * .6 + vX * 2.)) * .12;
         float n = vn(fl * 2.2 + uT * .25) * .6 + vn(fl * 5. - uT * .35) * .4, foam = smoothstep(-.3, -.02, max(lip, d)), b = min(1., bub(fl, 1.7) + bub(fl + 3.7, 2.9) * .7);
         vec3 rim = mix(vec3(.10, .025, .13), vec3(.30, .07, .32), vn(vec2(vX, vP.y) * 7.)), wall = vec3(.035, .01, .05);
-        vec3 liquid = mix(vec3(.05, .24, .015), vec3(.26, .58, .03), smoothstep(.25, .8, n)); liquid = mix(liquid, vec3(.70, .92, .18), max(foam * .75, b * .85));
+        vec3 liquid = mix(vec3(.10, .03, .24), vec3(.36, .14, .62), smoothstep(.25, .8, n)); liquid = mix(liquid, vec3(.95, .55, 1.), max(foam * .75, b * .85)); // a puddle of shadow, pink where it bubbles
         diffuseColor.rgb = mix(rim, mix(wall, liquid, wet), inside); diffuseColor.a = smoothstep(.26, .12, d + vn(vec2(vX, vP.y) * 6.) * .1);`)
-      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += diffuseColor.rgb * wet * .45 + vec3(.25, .5, .02) * inside * (1. - wet) * smoothstep(.3, 0., lip) * .5;');
+      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += diffuseColor.rgb * wet * .45 + vec3(.35, .12, .55) * inside * (1. - wet) * smoothstep(.3, 0., lip) * .5;');
   };
   m.customProgramCacheKey = () => 'acid'; return m;
 }
@@ -40,7 +40,7 @@ function surface(l: number, r: number) {
 export function makeAcid(mask: number): THREE.Group {
   const g = new THREE.Group(), geo = new THREE.PlaneGeometry(LANE_W + (mask ? 0 : 0.3), DEEP, 8, 8).rotateX(-Math.PI / 2).translate(0, 0.045, 0);
   const s = new THREE.Mesh(geo, surface(mask & 1, mask >> 1)); s.receiveShadow = true; g.add(s);
-  const skin = new THREE.MeshStandardMaterial({ color: '#8fd01c', emissive: '#6fb80a', emissiveIntensity: 0.55, roughness: 0.12, transparent: true, opacity: 0.86 }), dome = new THREE.SphereGeometry(1, 14, 7, 0, Math.PI * 2, 0, Math.PI / 2);
+  const skin = new THREE.MeshStandardMaterial({ color: '#b784ff', emissive: '#8a4ce0', emissiveIntensity: 0.55, roughness: 0.12, transparent: true, opacity: 0.86 }), dome = new THREE.SphereGeometry(1, 14, 7, 0, Math.PI * 2, 0, Math.PI / 2);
   for (const n of BUBBLES) { const b = new THREE.Mesh(dome, skin); b.name = n; g.add(b); } return g;
 }
 export const BUBBLES = ['bub0', 'bub1', 'bub2', 'bub3'];
