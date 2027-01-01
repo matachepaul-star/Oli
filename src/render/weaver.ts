@@ -44,7 +44,7 @@ export class Weaver {
   private fury = { value: 0 }; private ropes: THREE.Mesh[] = []; private mark: SweepMark; private wind: THREE.Mesh; private wu = { uA: { value: 0 }, uF: { value: 0 }, uS: { value: 1 } };
   constructor(readonly o: THREE.Object3D, parent: THREE.Object3D) {
     o.traverse(n => { this.W[n.name] = n; this.B[n.name] = n.position.clone(); }); this.legs = limbs(o, ['1', '2', '3', '4'], 'leg');
-    const tune = (m: THREE.MeshStandardMaterial) => { if (m.name === 'hide' || m.name === 'gold') rim(m, '#C9B8FF', m.name === 'hide' ? 0.45 : 1.15, 2.4); if (m.name === 'hide') m.color.copy(WARM).multiplyScalar(0.8); // a jellyfish of shadow: only a thin glow on her edge if (m.name === 'eye') m.emissiveIntensity *= 0.72; if (m.emissive) this.mats.push({ m, c: m.emissive.clone(), e: m.emissiveIntensity }); };
+    const tune = (m: THREE.MeshStandardMaterial) => { if (m.name === 'hide' || m.name === 'gold') rim(m, '#C9B8FF', m.name === 'hide' ? 0.45 : 1.15, 2.4); if (m.name === 'hide') m.color.copy(WARM).multiplyScalar(0.8); /* a jellyfish of shadow: only a thin glow on her edge */ if (m.name === 'eye') m.emissiveIntensity *= 0.72; if (m.emissive) this.mats.push({ m, c: m.emissive.clone(), e: m.emissiveIntensity }); };
     const seen = new Set<THREE.MeshStandardMaterial>(); o.traverse((m: any) => { if (m.isMesh) { seen.add(m.material); if (m.material.name !== 'hide' || /brow|jaw/.test(m.name + m.parent.name)) m.castShadow = false; } });
     // the abdomen and the trunk crack when she is angry, so their shell is a material of its own
     let shell: THREE.MeshStandardMaterial | null = null;
