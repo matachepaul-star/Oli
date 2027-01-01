@@ -25,7 +25,7 @@ def lin(h):
 
 # name: (colour, metallic, roughness, emissive colour or None, emissive strength)
 MATS = {
-    "coat": ("#FFF7FC", 0.0, 0.3, None, 0),         # pearl white, a breath of pink, glossy like moulded plastic
+    "coat": ("#FFF7F8", 0.0, 0.52, None, 0),        # pearl white, a breath of pink; satin, so the blue sky does not mirror in it
     "muzzle": ("#FFEEF6", 0.0, 0.4, None, 0),
     "hoof": ("#F4B844", 0.6, 0.3, None, 0),         # gold
     "hornGlow": ("#FFE9B0", 0.3, 0.25, "#FFD98A", 0.9),
@@ -34,11 +34,11 @@ MATS = {
     "ink": ("#120A1E", 0.0, 0.2, None, 0),
     "shine": ("#FFFFFF", 0.0, 0.3, "#FFFFFF", 1.2),
     "blush": ("#FF9EC7", 0.0, 0.6, None, 0),
-    "maneP": ("#FF74B6", 0.0, 0.35, None, 0),       # pink
-    "maneO": ("#FFA45E", 0.0, 0.35, None, 0),       # peach
-    "maneY": ("#FFD94E", 0.0, 0.35, None, 0),       # butter yellow
-    "maneA": ("#4FD8CB", 0.0, 0.35, None, 0),       # aqua
-    "maneL": ("#A184FF", 0.0, 0.35, None, 0),       # lilac
+    "maneP": ("#FF74B6", 0.0, 0.45, None, 0),       # pink
+    "maneO": ("#FFA45E", 0.0, 0.45, None, 0),       # peach
+    "maneY": ("#FFD94E", 0.0, 0.45, None, 0),       # butter yellow
+    "maneA": ("#4FD8CB", 0.0, 0.45, None, 0),       # aqua
+    "maneL": ("#A184FF", 0.0, 0.45, None, 0),       # lilac
 }
 RAINBOW = ["maneP", "maneO", "maneY", "maneA", "maneL"]
 
@@ -198,8 +198,8 @@ def build():
 
     # legs: F = front, B = back (hind); upper leg -> shin -> hoof
     for side, sx in (("L", -1), ("R", 1)):
-        for end, z, top, r0, r1 in (("F", -0.3, 0.8, 0.12, 0.092), ("B", 0.33, 0.82, 0.14, 0.095)):
-            x = sx * (0.165 if end == "F" else 0.16)
+        for end, z, top, r0, r1 in (("F", -0.3, 0.8, 0.105, 0.09), ("B", 0.33, 0.82, 0.12, 0.092)):
+            x = sx * (0.15 if end == "F" else 0.145)
             leg, shin, hoof = f"leg{end}{side}", f"shin{end}{side}", f"hoof{end}{side}"
             r.node(leg, "hips", (x, top, z))
             zk = z + (0.03 if end == "B" else 0)
